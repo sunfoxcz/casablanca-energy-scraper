@@ -51,6 +51,7 @@ final class DailyPowerParser
 
         $labelsJson = $canvas->getAttribute('data-labels');
         $dataJson = $canvas->getAttribute('data-data1');
+        $dataLabel = $canvas->getAttribute('data-data1label');
 
         if ($labelsJson === '' || $dataJson === '') {
             libxml_clear_errors();
@@ -61,6 +62,12 @@ final class DailyPowerParser
         $labels = json_decode($labelsJson, true) ?? [];
         /** @var array<float> $data */
         $data = json_decode($dataJson, true) ?? [];
+
+        // Detect unit and set conversion factor (convert everything to kW)
+        $conversionFactor = 1.0;
+        if (str_contains($dataLabel, '(W)') && !str_contains($dataLabel, '(kW)')) {
+            $conversionFactor = 0.001; // Convert W to kW
+        }
 
         if (count($labels) === 0 || count($data) === 0) {
             libxml_clear_errors();
@@ -96,7 +103,7 @@ final class DailyPowerParser
                 continue;
             }
 
-            $powerKw = (float) $data[$index];
+            $powerKw = (float) $data[$index] * $conversionFactor;
 
             // Calculate minutes from midnight based on index difference from base
             $indexDiff = $index - $baseIndex;
