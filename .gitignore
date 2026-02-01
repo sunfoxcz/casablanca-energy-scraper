@@ -1,6 +1,7 @@
 /vendor/
 /output/
 /config.php
-composer.lock
-.phpunit.result.cache
-.claude/
+/composer.lock
+/.phpunit.result.cache
+/.claude/
+/.playwright-mcp/

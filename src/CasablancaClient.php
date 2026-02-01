@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Sunfox\CasablancaIsScraper;
 
+use DateTimeImmutable;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\GuzzleException;
+use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
+use Sunfox\CasablancaIsScraper\Parser\DailyPowerParser;
 use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
 
 final class CasablancaClient
@@ -18,6 +21,7 @@ final class CasablancaClient
     private const string BASE_URL = 'https://online.casablanca.cz';
     private const string LOGIN_PATH = '/login';
     private const string STATS_PATH = '/serverhousing/?mereni_energie&sub=stats';
+    private const string CHARTS_PATH = '/serverhousing/?mereni_energie&sub=graphs';
     private const string USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
     private const int TOTAL_PAGES = 5;
 
@@ -73,6 +77,84 @@ final class CasablancaClient
     }
 
     /**
+     * Get daily power consumption for all distribution points.
+     *
+     * Returns 5-minute interval power readings and calculated daily kWh
+     * for each distribution point (rack/circuit).
+     *
+     * @param DateTimeImmutable|null $filterDate If provided, only include readings from this date.
+     *                                           Use yesterday's date when running after midnight
+     *                                           to get complete previous day data.
+     *
+     * @return array<DailyPowerConsumption>
+     *
+     * @throws AuthenticationException
+     * @throws ScraperException
+     */
+    public function getDailyPowerConsumption(?DateTimeImmutable $filterDate = null): array
+    {
+        $this->authenticate();
+
+        // First fetch to get list of all locations
+        $html = $this->fetchChartsPage();
+        $parsed = DailyPowerParser::parse($html);
+
+        $locations = $parsed['locations'];
+
+        if (count($locations) === 0) {
+            throw new ScraperException('No distribution points found');
+        }
+
+        $results = [];
+
+        // Process first location from initial fetch
+        $firstLocation = $locations[0];
+        if (
+            count($parsed['readings']) > 0
+            && $parsed['currentLocation'] === $firstLocation['code']
+        ) {
+            $readings = $parsed['readings'];
+            if ($filterDate !== null) {
+                $readings = DailyPowerParser::filterReadingsByDate($readings, $filterDate);
+            }
+
+            if (count($readings) > 0) {
+                $results[] = DailyPowerParser::calculateDailyConsumption(
+                    locationCode: $firstLocation['code'],
+                    locationName: $firstLocation['name'],
+                    date: $filterDate ?? $readings[0]->timestamp->setTime(0, 0),
+                    readings: $readings,
+                );
+            }
+        }
+
+        // Fetch remaining locations
+        for ($i = 1; $i < count($locations); $i++) {
+            $location = $locations[$i];
+            $html = $this->fetchChartsPage($location['code']);
+            $parsed = DailyPowerParser::parse($html);
+
+            if (count($parsed['readings']) > 0) {
+                $readings = $parsed['readings'];
+                if ($filterDate !== null) {
+                    $readings = DailyPowerParser::filterReadingsByDate($readings, $filterDate);
+                }
+
+                if (count($readings) > 0) {
+                    $results[] = DailyPowerParser::calculateDailyConsumption(
+                        locationCode: $location['code'],
+                        locationName: $location['name'],
+                        date: $filterDate ?? $readings[0]->timestamp->setTime(0, 0),
+                        readings: $readings,
+                    );
+                }
+            }
+        }
+
+        return $results;
+    }
+
+    /**
      * Authenticate with the portal.
      *
      * @throws AuthenticationException
@@ -125,6 +207,30 @@ final class CasablancaClient
             return (string) $response->getBody();
         } catch (GuzzleException $e) {
             throw new ScraperException("Failed to fetch page $page: " . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Fetch the charts page, optionally for a specific location.
+     *
+     * @throws ScraperException
+     */
+    private function fetchChartsPage(?string $locationCode = null): string
+    {
+        try {
+            $url = self::CHARTS_PATH;
+
+            if ($locationCode !== null) {
+                $url .= '&location_code=' . urlencode($locationCode);
+            }
+
+            $response = $this->httpClient->request('GET', $url, [
+                'cookies' => $this->cookieJar,
+            ]);
+
+            return (string) $response->getBody();
+        } catch (GuzzleException $e) {
+            throw new ScraperException('Failed to fetch charts page: ' . $e->getMessage(), 0, $e);
         }
     }
 
