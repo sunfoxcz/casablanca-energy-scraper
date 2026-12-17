@@ -33,7 +33,7 @@ final readonly class Credentials
 
                 $values = new Dotenv()->parse($contents, $envFile);
             } catch (Throwable) {
-                throw new RuntimeException('Could not load .env. Check its syntax and permissions.');
+                throw new RuntimeException('Could not load .env. Check its syntax, permissions and matching quotes.');
             }
 
             $email = $email === false ? ($values['CASABLANCA_EMAIL'] ?? false) : $email;
