@@ -18,6 +18,7 @@ use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 use Sunfox\CasablancaIsScraper\Http\PortalClient;
 use Sunfox\CasablancaIsScraper\Parser\DailyPowerParser;
+use Sunfox\CasablancaIsScraper\Parser\EnergyDetailParser;
 use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
 
 final class CasablancaClient
@@ -77,7 +78,7 @@ final class CasablancaClient
 
         $html = $this->portal->fetchDetail($year, $month);
 
-        return EnergyStatsParser::parseDetail($html, $year, $month);
+        return EnergyDetailParser::parse($html, $year, $month);
     }
 
     /**

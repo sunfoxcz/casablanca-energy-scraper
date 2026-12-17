@@ -5,6 +5,7 @@ declare(strict_types=1);
 use GuzzleHttp\Psr7\Response;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
+use Sunfox\CasablancaIsScraper\Parser\EnergyDetailParser;
 use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
 use Tester\Assert;
 
@@ -60,10 +61,10 @@ foreach ([
     str_replace('Jiné místo', '&nbsp;', $detail),
     str_replace('<td>Jiné místo</td>', '', $detail),
 ] as $invalid) {
-    Assert::exception(fn() => EnergyStatsParser::parseDetail($invalid, 2025, 3), ScraperException::class);
+    Assert::exception(fn() => EnergyDetailParser::parse($invalid, 2025, 3), ScraperException::class);
 }
 $extra = fixture('summary');
-Assert::count(3, EnergyStatsParser::parseDetail($extra . $detail . $extra, 2025, 3));
+Assert::count(3, EnergyDetailParser::parse($extra . $detail . $extra, 2025, 3));
 $totals = $client->getEnergyConsumption();
 Assert::count(2, $totals);
 Assert::count(9, $portal->requests);
