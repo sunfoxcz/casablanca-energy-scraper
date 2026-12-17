@@ -9,31 +9,11 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Message\RequestInterface;
 use Sunfox\CasablancaIsScraper\CasablancaClient;
+use Tester\Environment;
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
-function check(bool $valid, string $message): void
-{
-    if (!$valid) {
-        throw new RuntimeException($message);
-    }
-}
-
-/** @param class-string<Throwable> $exception */
-function expectException(string $exception, callable $action): void
-{
-    try {
-        $action();
-    } catch (Throwable $e) {
-        if ($e instanceof $exception) {
-            return;
-        }
-
-        throw $e;
-    }
-
-    throw new RuntimeException("Expected $exception");
-}
+Environment::setup();
 
 function fixture(string $name): string
 {
