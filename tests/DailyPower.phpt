@@ -67,11 +67,11 @@ for ($i = 0; $i < 283; $i += 12) {
 }
 $zero = sprintf(
     '<canvas id="measurements-server_power_chart-power" data-labels="%s" '
-        . 'data-data1="%s" data-data1label="Příkon (W)"></canvas>',
+    . 'data-data1="%s" data-data1label="Příkon (W)"></canvas>',
     htmlspecialchars(json_encode($labels, JSON_THROW_ON_ERROR)),
     json_encode(array_fill(0, 283, 0), JSON_THROW_ON_ERROR),
 );
-$idle = DailyPowerParser::parse($zero)['readings'];
+$idle = DailyPowerParser::parse($zero)->readings;
 Assert::count(283, $idle);
 Assert::same(0.0, $idle[282]->powerKw);
 Assert::same('17.12. 01:20', $idle[282]->timestamp->format('d.m. H:i'));

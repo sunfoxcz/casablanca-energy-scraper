@@ -19,7 +19,7 @@ function chartTimes(string $reference, string ...$labels): array
         json_encode(array_fill(0, count($labels), 1), JSON_THROW_ON_ERROR),
     );
     $chart = DailyPowerParser::parse($html, new DateTimeImmutable($reference));
-    return array_map(static fn(PowerReading $r) => $r->timestamp->format('Y-m-d H:i P e'), $chart['readings']);
+    return array_map(static fn(PowerReading $r) => $r->timestamp->format('Y-m-d H:i P e'), $chart->readings);
 }
 
 date_default_timezone_set('America/New_York');

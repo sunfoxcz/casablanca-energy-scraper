@@ -97,22 +97,22 @@ final class CasablancaClient
     public function getDailyPowerConsumption(?DateTimeImmutable $filterDate = null): array
     {
         $initial = DailyPowerParser::parse($this->portal->fetchChartsPage());
-        if ($initial['locations'] === []) {
+        if ($initial->locations === []) {
             throw new ScraperException('No distribution points found.');
         }
 
         $results = [];
-        foreach ($initial['locations'] as $location) {
+        foreach ($initial->locations as $location) {
             $code = $location['code'];
-            $chart = $initial['currentLocation'] === $code
+            $chart = $initial->currentLocation === $code
                 ? $initial
                 : DailyPowerParser::parse($this->portal->fetchChartsPage($code));
 
-            if ($chart['currentLocation'] !== $code) {
+            if ($chart->currentLocation !== $code) {
                 throw new ScraperException("Missing or unexpected power chart for $code.");
             }
 
-            $readings = $chart['readings'];
+            $readings = $chart->readings;
             if ($filterDate !== null) {
                 $readings = DailyPowerParser::filterReadingsByDate($readings, $filterDate);
                 if ($readings === []) {

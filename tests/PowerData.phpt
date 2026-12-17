@@ -13,10 +13,10 @@ $html = <<<'HTML'
         data-data1="[null,0,null,0.12]" data-data1label="Příkon (kW)"></canvas>
     HTML;
 $chart = DailyPowerParser::parse($html);
-Assert::same(2, $chart['missingSampleCount']);
-Assert::same(0.0, $chart['readings'][0]->powerKw);
-Assert::same(0.12, $chart['readings'][1]->powerKw);
-Assert::same('17.12. 00:05', $chart['readings'][1]->timestamp->format('d.m. H:i'));
+Assert::same(2, $chart->missingSampleCount);
+Assert::same(0.0, $chart->readings[0]->powerKw);
+Assert::same(0.12, $chart->readings[1]->powerKw);
+Assert::same('17.12. 00:05', $chart->readings[1]->timestamp->format('d.m. H:i'));
 
 foreach ([
     '',

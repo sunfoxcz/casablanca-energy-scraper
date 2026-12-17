@@ -16,7 +16,7 @@ $previous = libxml_use_internal_errors(false);
 try {
     $chart = DailyPowerParser::parse($html);
     Assert::false(libxml_use_internal_errors());
-    Assert::same('HC1, řada 2, stojan 3, sekce A', $chart['locations'][0]['name']);
+    Assert::same('HC1, řada 2, stojan 3, sekce A', $chart->locations[0]['name']);
 
     libxml_use_internal_errors(true);
     new DOMDocument()->loadXML('<invalid>');

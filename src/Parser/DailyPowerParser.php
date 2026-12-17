@@ -12,6 +12,7 @@ use JsonException;
 use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\DTO\PowerReading;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
+use Sunfox\CasablancaIsScraper\Internal\PowerChart;
 
 final class DailyPowerParser
 {
@@ -19,18 +20,7 @@ final class DailyPowerParser
     private const string LABEL_FORMAT = 'd.m. H:i';
     private const float INTERVAL_HOURS = self::STEP_SECONDS / 3600;
 
-    /**
-     * Parse HTML and extract daily power consumption data.
-     *
-     * @return array{
-     *     locations: list<array{code: string, name: string}>,
-     *     currentLocation: string,
-     *     readings: non-empty-list<PowerReading>,
-     *     date: DateTimeImmutable,
-     *     missingSampleCount: int
-     * }
-     */
-    public static function parse(string $html, DateTimeImmutable $reference = new DateTimeImmutable()): array
+    public static function parse(string $html, DateTimeImmutable $reference = new DateTimeImmutable()): PowerChart
     {
         $xpath = HtmlDocument::xpath($html);
 
@@ -75,13 +65,7 @@ final class DailyPowerParser
         }
 
         [$locations, $selected] = self::parseLocations($xpath);
-        return [
-            'locations' => $locations,
-            'currentLocation' => $selected,
-            'readings' => $readings,
-            'date' => $start->setTime(0, 0),
-            'missingSampleCount' => count($data) - count($readings),
-        ];
+        return new PowerChart($locations, $selected, $readings, count($data) - count($readings));
     }
 
     /** @return non-empty-list<mixed> */
