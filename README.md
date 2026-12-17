@@ -6,6 +6,23 @@ Read monthly energy consumption and recent power readings from the Casablanca IS
 composer require sunfoxcz/casablanca-is-scraper
 ```
 
+## Command line
+
+Run `vendor/bin/casablanca-is-scraper` for help or add `--help` to any command. In a source checkout, use `bin/casablanca-is-scraper` after `composer install`.
+
+For data commands, export `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` or put them in a private `.env` file in the directory where you run the command. Exported values take precedence. Help and version information work offline.
+
+```bash
+vendor/bin/casablanca-is-scraper summary
+vendor/bin/casablanca-is-scraper summary --pages 2
+vendor/bin/casablanca-is-scraper detail 2026-11
+vendor/bin/casablanca-is-scraper power --limit 6
+```
+
+`summary` reads one page by default. Use `summary --all` for every page. `power` shows the latest three samples per distribution point by default. Use `power --all` for every sample in the current graph. The UTC offset distinguishes repeated local times when daylight saving ends. Missing samples appear as `missing`.
+
+The CLI uses plain text in pipes and supports `--no-color`. It exits with code 0 on success, 1 on a runtime failure, and 2 for invalid arguments.
+
 ## Monthly energy consumption
 
 ```php
@@ -50,6 +67,10 @@ foreach ($client->getPowerSeries() as $point) {
 `getPowerSeries()` returns a rolling window of five-minute readings for each distribution point, with timestamps in `Europe/Prague`. A missing measurement keeps its original timestamp and has `powerKw === null`. A measured zero has `powerKw === 0.0`. Coverage before the first timestamp and after the last is unknown. Poll periodically and store readings by location code and timestamp instant to build the history your application needs for day-end and energy calculations.
 
 Reuse a client across summary, detail, and power calls to share its authenticated session. If authentication expires during a data request, the client signs in again and retries that request once.
+
+## HTTP client
+
+`CasablancaClient` uses Symfony HttpClient by default. Its optional third argument `$httpClient` accepts a PSR-18 client. Configure it to return 3xx responses directly so the scraper can store cookies from each redirect. The scraper manages the cookie jar.
 
 The client throws `AuthenticationException` for rejected credentials, `RequestException` for failed portal requests, and `ScraperException` for malformed data. All three extend `Sunfox\CasablancaIsScraper\Exception\CasablancaException`. Invalid month and page arguments throw `InvalidArgumentException`.
 
