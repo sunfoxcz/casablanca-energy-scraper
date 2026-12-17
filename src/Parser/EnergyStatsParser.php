@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Sunfox\CasablancaIsScraper\Parser;
 
-use DOMDocument;
 use DOMElement;
-use DOMXPath;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\DTO\LocationEnergyConsumption;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
@@ -22,7 +20,7 @@ final class EnergyStatsParser
     {
         $data = [];
 
-        $xpath = self::xpath($html);
+        $xpath = HtmlDocument::xpath($html);
         $rows = $xpath->query('//table//tr');
 
         if ($rows === false) {
@@ -77,7 +75,7 @@ final class EnergyStatsParser
     /** @return list<LocationEnergyConsumption> */
     public static function parseDetail(string $html, int $year, int $month): array
     {
-        $xpath = self::xpath($html);
+        $xpath = HtmlDocument::xpath($html);
         $titles = $xpath->query('//div[@class="title"]');
         $title = $titles !== false && $titles->length === 1 ? $titles->item(0) : null;
         if (
@@ -119,14 +117,6 @@ final class EnergyStatsParser
         }
 
         return $data;
-    }
-
-    private static function xpath(string $html): DOMXPath
-    {
-        $dom = new DOMDocument();
-        $dom->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
-
-        return new DOMXPath($dom);
     }
 
     /**
