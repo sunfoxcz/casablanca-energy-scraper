@@ -38,6 +38,11 @@ if (isset($options['yesterday'])) {
     $filterDate = new DateTimeImmutable('yesterday');
     $dateLabel = $filterDate->format('Y-m-d');
 } elseif (isset($options['date'])) {
+    if (!is_string($options['date'])) {
+        fwrite(STDERR, "Error: Specify --date once with a date value.\n");
+        exit(1);
+    }
+
     $filterDate = new DateTimeImmutable($options['date']);
     $dateLabel = $filterDate->format('Y-m-d');
 }
@@ -50,12 +55,14 @@ if ($email === null || $password === null) {
     $configFile = __DIR__ . '/../config.php';
     if (file_exists($configFile)) {
         $config = require $configFile;
-        $email = $config['login'] ?? null;
-        $password = $config['password'] ?? null;
+        if (is_array($config)) {
+            $email = $config['login'] ?? null;
+            $password = $config['password'] ?? null;
+        }
     }
 }
 
-if ($email === null || $password === null) {
+if (!is_string($email) || !is_string($password)) {
     fwrite(STDERR, "Error: Credentials not provided.\n");
     fwrite(STDERR, "Set CASABLANCA_EMAIL and CASABLANCA_PASSWORD environment variables\n");
     fwrite(STDERR, "or create a config.php file in the project root.\n");

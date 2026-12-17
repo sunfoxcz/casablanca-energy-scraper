@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunfox\CasablancaIsScraper\Parser;
 
 use DOMDocument;
+use DOMElement;
 use DOMXPath;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 
@@ -33,6 +34,10 @@ final class EnergyStatsParser
         }
 
         foreach ($rows as $row) {
+            if (!$row instanceof DOMElement) {
+                continue;
+            }
+
             $cells = $xpath->query('.//td', $row);
 
             if ($cells === false || $cells->length < 3) {
@@ -43,7 +48,11 @@ final class EnergyStatsParser
             $totalCell = $cells->item(1);
             $overLimitCell = $cells->item(2);
 
-            if ($monthCell === null || $totalCell === null || $overLimitCell === null) {
+            if (
+                !$monthCell instanceof DOMElement
+                || !$totalCell instanceof DOMElement
+                || !$overLimitCell instanceof DOMElement
+            ) {
                 continue;
             }
 

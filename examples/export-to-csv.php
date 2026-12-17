@@ -25,12 +25,14 @@ if ($email === null || $password === null) {
     $configFile = __DIR__ . '/../config.php';
     if (file_exists($configFile)) {
         $config = require $configFile;
-        $email = $config['login'] ?? null;
-        $password = $config['password'] ?? null;
+        if (is_array($config)) {
+            $email = $config['login'] ?? null;
+            $password = $config['password'] ?? null;
+        }
     }
 }
 
-if ($email === null || $password === null) {
+if (!is_string($email) || !is_string($password)) {
     echo "Error: Credentials not provided.\n";
     echo "Set CASABLANCA_EMAIL and CASABLANCA_PASSWORD environment variables\n";
     echo "or create a config.php file in the project root.\n";

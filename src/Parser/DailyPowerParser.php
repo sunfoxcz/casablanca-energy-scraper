@@ -42,7 +42,8 @@ final class DailyPowerParser
             'date' => null,
         ];
 
-        $canvas = $xpath->query('//canvas[@id="measurements-server_power_chart-power"]')->item(0);
+        $canvases = $xpath->query('//canvas[@id="measurements-server_power_chart-power"]');
+        $canvas = $canvases !== false ? $canvases->item(0) : null;
 
         if (!$canvas instanceof DOMElement) {
             libxml_clear_errors();
@@ -180,7 +181,8 @@ final class DailyPowerParser
      */
     private static function parseCurrentLocation(DOMXPath $xpath): string
     {
-        $selected = $xpath->query('//select[@id="energy-measurement-selector-location_code"]/option[@selected]')->item(0);
+        $options = $xpath->query('//select[@id="energy-measurement-selector-location_code"]/option[@selected]');
+        $selected = $options !== false ? $options->item(0) : null;
 
         if ($selected instanceof DOMElement) {
             return $selected->getAttribute('value');
