@@ -23,7 +23,7 @@ final class DailyPowerParser
      * Parse HTML and extract daily power consumption data.
      *
      * @return array{
-     *     locations: array<array{code: string, name: string}>,
+     *     locations: list<array{code: string, name: string}>,
      *     currentLocation: string,
      *     readings: non-empty-list<PowerReading>,
      *     date: DateTimeImmutable,
@@ -74,9 +74,10 @@ final class DailyPowerParser
             throw new ScraperException('No power readings available.');
         }
 
+        [$locations, $selected] = self::parseLocations($xpath);
         return [
-            'locations' => self::parseLocations($xpath),
-            'currentLocation' => self::parseCurrentLocation($xpath),
+            'locations' => $locations,
+            'currentLocation' => $selected,
             'readings' => $readings,
             'date' => $start->setTime(0, 0),
             'missingSampleCount' => count($data) - count($readings),
@@ -99,53 +100,40 @@ final class DailyPowerParser
         return $values;
     }
 
-    /**
-     * Parse available locations from the select element.
-     *
-     * @return array<array{code: string, name: string}>
-     */
+    /** @return array{list<array{code: string, name: string}>, string} */
     private static function parseLocations(DOMXPath $xpath): array
     {
-        $locations = [];
-
         $options = $xpath->query('//select[@id="energy-measurement-selector-location_code"]/option');
-
-        if ($options === false) {
-            return $locations;
-        }
-
-        foreach ($options as $option) {
+        $locations = [];
+        $selected = '';
+        foreach ($options !== false ? $options : [] as $option) {
             if (!$option instanceof DOMElement) {
                 continue;
             }
 
-            $code = $option->getAttribute('value');
+            $code = trim($option->getAttribute('value'));
+            if ($code === '') {
+                continue;
+            }
             $name = trim($option->textContent);
+            if ($name === '' || isset($locations[$code])) {
+                throw new ScraperException('Missing or duplicate power chart location.');
+            }
 
-            if ($code !== '') {
-                $locations[] = [
-                    'code' => $code,
-                    'name' => $name,
-                ];
+            $locations[$code] = ['code' => $code, 'name' => $name];
+            if ($option->hasAttribute('selected')) {
+                if ($selected !== '') {
+                    throw new ScraperException('Multiple power chart locations selected.');
+                }
+                $selected = $code;
             }
         }
 
-        return $locations;
-    }
-
-    /**
-     * Parse currently selected location.
-     */
-    private static function parseCurrentLocation(DOMXPath $xpath): string
-    {
-        $options = $xpath->query('//select[@id="energy-measurement-selector-location_code"]/option[@selected]');
-        $selected = $options !== false ? $options->item(0) : null;
-
-        if ($selected instanceof DOMElement) {
-            return $selected->getAttribute('value');
+        if ($locations !== [] && $selected === '') {
+            throw new ScraperException('No power chart location selected.');
         }
 
-        return '';
+        return [array_values($locations), $selected];
     }
 
     /** @param non-empty-list<mixed> $labels */

@@ -24,3 +24,13 @@ Assert::exception(fn() => $wrong->client->getDailyPowerConsumption(), ScraperExc
 $missingChart = str_replace('measurements-server_power_chart-power', 'other', fixture('kilowatts'));
 $missing = new MockPortal($ok, $first, new Response(200, [], $missingChart));
 Assert::exception(fn() => $missing->client->getDailyPowerConsumption(), ScraperException::class);
+
+foreach ([
+    str_replace(' selected', '', fixture('watts')),
+    str_replace('HC1-02-03-B', 'HC1-02-03-A', fixture('watts')),
+    str_replace('HC1-02-03-B">', 'HC1-02-03-B" selected>', fixture('watts')),
+] as $ambiguous) {
+    $invalid = new MockPortal($ok, new Response(200, [], $ambiguous));
+    Assert::exception(fn() => $invalid->client->getDailyPowerConsumption(), ScraperException::class);
+    Assert::count(2, $invalid->requests);
+}
