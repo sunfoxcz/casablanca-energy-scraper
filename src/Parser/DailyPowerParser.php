@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Sunfox\CasablancaIsScraper\Parser;
 
 use DateTimeImmutable;
-use DOMDocument;
 use DOMElement;
 use DOMXPath;
 use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
@@ -28,12 +27,7 @@ final class DailyPowerParser
      */
     public static function parse(string $html): array
     {
-        libxml_use_internal_errors(true);
-
-        $dom = new DOMDocument();
-        $dom->loadHTML($html, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-
-        $xpath = new DOMXPath($dom);
+        $xpath = HtmlDocument::xpath($html);
 
         $result = [
             'locations' => self::parseLocations($xpath),
@@ -46,7 +40,6 @@ final class DailyPowerParser
         $canvas = $canvases !== false ? $canvases->item(0) : null;
 
         if (!$canvas instanceof DOMElement) {
-            libxml_clear_errors();
             return $result;
         }
 
@@ -55,7 +48,6 @@ final class DailyPowerParser
         $dataLabel = $canvas->getAttribute('data-data1label');
 
         if ($labelsJson === '' || $dataJson === '') {
-            libxml_clear_errors();
             return $result;
         }
 
@@ -71,7 +63,6 @@ final class DailyPowerParser
         }
 
         if (count($labels) === 0 || count($data) === 0) {
-            libxml_clear_errors();
             return $result;
         }
 
@@ -92,7 +83,6 @@ final class DailyPowerParser
         }
 
         if ($baseTimestamp === null) {
-            libxml_clear_errors();
             return $result;
         }
 
@@ -136,8 +126,6 @@ final class DailyPowerParser
 
         $result['readings'] = $readings;
         $result['date'] = $date;
-
-        libxml_clear_errors();
 
         return $result;
     }
