@@ -53,11 +53,6 @@ Reuse a client across summary, detail, and power calls to share its authenticate
 
 The client throws `AuthenticationException` for rejected credentials, `RequestException` for failed portal requests, and `ScraperException` for malformed data. All three extend `Sunfox\CasablancaIsScraper\Exception\CasablancaException`. Invalid month and page arguments throw `InvalidArgumentException`.
 
-## Upgrading
-
-- Replace calls to `getDailyPowerConsumption()` with `getPowerSeries()`. Filter dates and calculate daily totals from the readings your application has stored.
-- Pass `maxPages: null` when a caller that previously used `getEnergyConsumption()` needs the full summary history.
-
 ## Development
 
 ```bash
@@ -69,7 +64,7 @@ composer check
 
 The offline tests use local fixtures and run in CI on PHP 8.4, 8.5, and 8.6. The live smoke test checks the first summary page, one closed month's detail, and the power charts through one client.
 
-Run `composer tests-live` with `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` set. Export them in your shell or copy `.env.example` to an ignored `.env` file at the project root and fill in both values. Exported values take precedence. In `.env`, use single quotes to preserve spaces, `#`, and literal `$` characters.
+Run `composer tests-live` with `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` set. Export them in your shell or copy `.env.dist` to an ignored `.env` file at the project root and fill in both values. Exported values take precedence. In `.env`, use single quotes to preserve spaces, `#`, and literal `$` characters.
 
 ## License
 
