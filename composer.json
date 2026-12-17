@@ -23,6 +23,7 @@
         "ext-libxml": "*"
     },
     "require-dev": {
+        "dresscode/dresscode": "^1.4",
         "nette/tester": "~2.7.0",
         "phpstan/phpstan": "^2.0",
         "phpstan/phpstan-strict-rules": "^2.0"
@@ -34,7 +35,14 @@
     },
     "scripts": {
         "tests": "@php vendor/bin/tester -s tests",
-        "phpstan": "@php vendor/bin/phpstan analyse --no-progress"
+        "phpstan": "@php vendor/bin/phpstan analyse --no-progress",
+        "cs": "@php vendor/bin/dresscode check",
+        "fix-cs": "@php vendor/bin/dresscode fix",
+        "check": [
+            "@cs",
+            "@phpstan",
+            "@tests"
+        ]
     },
     "config": {
         "sort-packages": true

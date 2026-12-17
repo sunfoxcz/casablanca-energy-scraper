@@ -1,0 +1,10 @@
+use: perCs
+
+paths:
+    - src
+    - examples
+    - tests
+
+fileExtensions:
+    - php
+    - phpt
