@@ -14,9 +14,9 @@ use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 use Sunfox\CasablancaIsScraper\Http\PortalClient;
-use Sunfox\CasablancaIsScraper\Parser\DailyPowerParser;
 use Sunfox\CasablancaIsScraper\Parser\EnergyDetailParser;
 use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
+use Sunfox\CasablancaIsScraper\Parser\PowerChartParser;
 
 final class CasablancaClient
 {
@@ -101,7 +101,7 @@ final class CasablancaClient
      */
     public function getPowerSeries(): array
     {
-        $initial = DailyPowerParser::parse($this->portal->fetchChartsPage());
+        $initial = PowerChartParser::parse($this->portal->fetchChartsPage());
         if ($initial->locations === []) {
             throw new ScraperException('No distribution points found.');
         }
@@ -111,7 +111,7 @@ final class CasablancaClient
             $code = $location['code'];
             $chart = $initial->currentLocation === $code
                 ? $initial
-                : DailyPowerParser::parse($this->portal->fetchChartsPage($code));
+                : PowerChartParser::parse($this->portal->fetchChartsPage($code));
 
             if ($chart->currentLocation !== $code) {
                 throw new ScraperException("Missing or unexpected power chart for $code.");

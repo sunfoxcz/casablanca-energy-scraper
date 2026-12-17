@@ -13,7 +13,8 @@ use Sunfox\CasablancaIsScraper\DTO\PowerReading;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 use Sunfox\CasablancaIsScraper\Internal\PowerChart;
 
-final class DailyPowerParser
+/** @internal */
+final class PowerChartParser
 {
     private const int STEP_SECONDS = 300;
     private const string LABEL_FORMAT = 'd.m. H:i';

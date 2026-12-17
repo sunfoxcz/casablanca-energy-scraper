@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Sunfox\CasablancaIsScraper\DTO\PowerReading;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Parser\DailyPowerParser;
+use Sunfox\CasablancaIsScraper\Parser\PowerChartParser;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';
@@ -18,7 +18,7 @@ function chartTimes(string $reference, string ...$labels): array
         htmlspecialchars(json_encode($labels, JSON_THROW_ON_ERROR)),
         json_encode(array_fill(0, count($labels), 1), JSON_THROW_ON_ERROR),
     );
-    $chart = DailyPowerParser::parse($html, new DateTimeImmutable($reference));
+    $chart = PowerChartParser::parse($html, new DateTimeImmutable($reference));
     return array_map(static fn(PowerReading $r) => $r->timestamp->format('Y-m-d H:i P e'), $chart->readings);
 }
 

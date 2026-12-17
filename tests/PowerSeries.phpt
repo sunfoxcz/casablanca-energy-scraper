@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Response;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Parser\DailyPowerParser;
+use Sunfox\CasablancaIsScraper\Parser\PowerChartParser;
 use Tester\Assert;
 
 require_once __DIR__ . '/bootstrap.php';
@@ -52,7 +52,7 @@ $zero = sprintf(
     htmlspecialchars(json_encode($labels, JSON_THROW_ON_ERROR)),
     json_encode(array_fill(0, 283, 0), JSON_THROW_ON_ERROR),
 );
-$idle = DailyPowerParser::parse($zero, $start)->readings;
+$idle = PowerChartParser::parse($zero, $start)->readings;
 Assert::count(283, $idle);
 Assert::same(0.0, $idle[282]->powerKw);
 Assert::same('17.12. 01:20', $idle[282]->timestamp->format('d.m. H:i'));
