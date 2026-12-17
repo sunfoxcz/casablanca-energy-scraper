@@ -23,11 +23,10 @@ declare(strict_types=1);
  *   0 0,4,8,12,16,20 * * * php /path/to/export-daily-power.php
  */
 
-require_once __DIR__ . '/../vendor/autoload.php';
-
-use Sunfox\CasablancaIsScraper\CasablancaClient;
 use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\Exception\CasablancaException;
+
+require_once __DIR__ . '/bootstrap.php';
 
 // Parse command line arguments
 $options = getopt('', ['yesterday', 'date:']);
@@ -47,34 +46,12 @@ if (isset($options['yesterday'])) {
     $dateLabel = $filterDate->format('Y-m-d');
 }
 
-// Load credentials
-$email = getenv('CASABLANCA_EMAIL') ?: null;
-$password = getenv('CASABLANCA_PASSWORD') ?: null;
-
-if ($email === null || $password === null) {
-    $configFile = __DIR__ . '/../config.php';
-    if (file_exists($configFile)) {
-        $config = require $configFile;
-        if (is_array($config)) {
-            $email = $config['login'] ?? null;
-            $password = $config['password'] ?? null;
-        }
-    }
-}
-
-if (!is_string($email) || !is_string($password)) {
-    fwrite(STDERR, "Error: Credentials not provided.\n");
-    fwrite(STDERR, "Set CASABLANCA_EMAIL and CASABLANCA_PASSWORD environment variables\n");
-    fwrite(STDERR, "or create a config.php file in the project root.\n");
-    exit(1);
-}
-
 echo "Casablanca Daily Power Consumption Scraper\n";
 echo "==========================================\n";
-echo "Filter: " . ($filterDate ? $filterDate->format('Y-m-d') : 'none (rolling 24h)') . "\n\n";
+echo "Filter: " . ($filterDate?->format('Y-m-d') ?? 'none (rolling 24h)') . "\n\n";
 
 try {
-    $client = new CasablancaClient($email, $password);
+    $client = createCasablancaClient();
 
     echo "Fetching daily power data for all distribution points...\n";
     $data = $client->getDailyPowerConsumption($filterDate);
@@ -92,7 +69,7 @@ try {
     }
 
     // Determine filename based on filter
-    $fileDate = $filterDate ? $filterDate->format('Y-m-d') : date('Y-m-d_His');
+    $fileDate = $filterDate?->format('Y-m-d') ?? date('Y-m-d_His');
     $summaryFile = $outputDir . '/daily_power_summary_' . $fileDate . '.csv';
     $detailFile = $outputDir . '/daily_power_readings_' . $fileDate . '.csv';
 
@@ -114,7 +91,7 @@ try {
             $consumption->locationName,
             $consumption->totalKwh,
             $consumption->averageKw,
-            $consumption->peakKw
+            $consumption->peakKw,
         );
         $totalKwh += $consumption->totalKwh;
     }
@@ -141,7 +118,11 @@ function exportSummary(array $data, string $filename): void
         throw new RuntimeException("Failed to open file for writing: $filename");
     }
 
-    fputcsv($fp, ['date', 'location_code', 'location_name', 'total_kwh', 'average_kw', 'peak_kw', 'readings_count'], escape: '');
+    fputcsv(
+        $fp,
+        ['date', 'location_code', 'location_name', 'total_kwh', 'average_kw', 'peak_kw', 'readings_count'],
+        escape: '',
+    );
 
     foreach ($data as $consumption) {
         fputcsv($fp, [
@@ -179,7 +160,7 @@ function exportDetailedReadings(array $data, string $filename): void
                 $reading->timestamp->format('Y-m-d H:i:s'),
                 $consumption->locationCode,
                 $consumption->locationName,
-                number_format($reading->powerKw, 4, '.', ''),
+                $reading->powerKw === null ? '' : number_format($reading->powerKw, 4, '.', ''),
             ], escape: '');
         }
     }

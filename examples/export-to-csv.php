@@ -12,38 +12,16 @@ declare(strict_types=1);
  *   return ['login' => 'your@email.com', 'password' => 'yourpass'];
  */
 
-require_once __DIR__ . '/../vendor/autoload.php';
-
-use Sunfox\CasablancaIsScraper\CasablancaClient;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\Exception\CasablancaException;
 
-$email = getenv('CASABLANCA_EMAIL') ?: null;
-$password = getenv('CASABLANCA_PASSWORD') ?: null;
-
-if ($email === null || $password === null) {
-    $configFile = __DIR__ . '/../config.php';
-    if (file_exists($configFile)) {
-        $config = require $configFile;
-        if (is_array($config)) {
-            $email = $config['login'] ?? null;
-            $password = $config['password'] ?? null;
-        }
-    }
-}
-
-if (!is_string($email) || !is_string($password)) {
-    echo "Error: Credentials not provided.\n";
-    echo "Set CASABLANCA_EMAIL and CASABLANCA_PASSWORD environment variables\n";
-    echo "or create a config.php file in the project root.\n";
-    exit(1);
-}
+require_once __DIR__ . '/bootstrap.php';
 
 echo "Casablanca Energy Consumption Scraper\n";
 echo "=====================================\n\n";
 
 try {
-    $client = new CasablancaClient($email, $password);
+    $client = createCasablancaClient();
 
     echo "Fetching energy consumption data...\n";
     $data = $client->getEnergyConsumption();
