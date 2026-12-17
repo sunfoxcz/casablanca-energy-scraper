@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Response;
+use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
 use Tester\Assert;
@@ -47,7 +48,7 @@ foreach ([1 => 3, 2 => 4] as $index => $month) {
     Assert::same('XMLHttpRequest', $request->getHeaderLine('X-Requested-With'));
     Assert::same('session=test', $request->getHeaderLine('Cookie'));
 }
-Assert::exception(fn() => $client->getEnergyConsumptionDetail(2025, 5), ScraperException::class);
+Assert::exception(fn() => $client->getEnergyConsumptionDetail(2025, 5), RequestException::class);
 
 foreach ([
     '',

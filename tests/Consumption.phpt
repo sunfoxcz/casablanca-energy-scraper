@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Response;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
+use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Tester\Assert;
 
 require_once __DIR__ . '/bootstrap.php';
@@ -40,9 +40,11 @@ for ($page = 1; $page <= 5; $page++) {
 }
 
 $loginForm = '<form><input name="login"><input name="password"><button name="logon"></button></form>';
-foreach ([new Response(200, [], $loginForm), new Response(503)] as $failure) {
+foreach ([new Response(200, [], $loginForm), new Response(401), new Response(403)] as $failure) {
     $invalid = new MockPortal($failure);
     Assert::exception(fn() => $invalid->client->getEnergyConsumption(), AuthenticationException::class);
 }
+$unavailable = new MockPortal(new Response(503));
+Assert::exception(fn() => $unavailable->client->getEnergyConsumption(), RequestException::class);
 $failed = new MockPortal($ok, new Response(503));
-Assert::exception(fn() => $failed->client->getEnergyConsumption(), ScraperException::class);
+Assert::exception(fn() => $failed->client->getEnergyConsumption(), RequestException::class);
