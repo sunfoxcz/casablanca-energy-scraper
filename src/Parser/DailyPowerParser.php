@@ -46,26 +46,22 @@ final class DailyPowerParser
         $start = self::chartStart($labels, $reference);
         $readings = [];
         foreach ($data as $index => $value) {
-            if ($value === null) {
-                continue;
-            }
-
-            if ((!is_int($value) && !is_float($value)) || !is_finite($value)) {
+            if ($value !== null && ((!is_int($value) && !is_float($value)) || !is_finite($value))) {
                 throw new ScraperException("Invalid power reading at index $index.");
             }
 
             $readings[] = new PowerReading(
                 timestamp: $start->setTimestamp($start->getTimestamp() + $index * self::STEP_SECONDS),
-                powerKw: $value * $conversionFactor,
+                powerKw: $value === null ? null : $value * $conversionFactor,
             );
         }
 
-        if ($readings === []) {
+        if (array_all($data, static fn(mixed $value) => $value === null)) {
             throw new ScraperException('No power readings available.');
         }
 
         [$locations, $selected] = self::parseLocations($xpath);
-        return new PowerChart($locations, $selected, $readings, count($data) - count($readings));
+        return new PowerChart($locations, $selected, $readings);
     }
 
     /** @return non-empty-list<mixed> */
@@ -190,7 +186,10 @@ final class DailyPowerParser
             );
         }
 
-        $powers = array_map(fn(PowerReading $r) => $r->powerKw, $readings);
+        $powers = array_map(
+            static fn(PowerReading $r) => $r->powerKw ?? throw new ScraperException('Missing reading in daily total.'),
+            $readings,
+        );
 
         // Calculate total kWh: sum of (power × interval)
         // Each reading represents 5 minutes = 1/12 hour

@@ -11,6 +11,8 @@ use SensitiveParameter;
 use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\DTO\LocationEnergyConsumption;
+use Sunfox\CasablancaIsScraper\DTO\PowerReading;
+use Sunfox\CasablancaIsScraper\DTO\PowerSeries;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
@@ -79,22 +81,15 @@ final class CasablancaClient
     }
 
     /**
-     * Get daily power consumption for all distribution points.
+     * Fetch the rolling five-minute graph for each distribution point.
      *
-     * Returns 5-minute interval power readings and calculated daily kWh
-     * for each distribution point (rack/circuit).
-     *
-     * @param DateTimeImmutable|null $filterDate If provided, only include readings from this date.
-     *                                           Use yesterday's date when running after midnight
-     *                                           to get complete previous day data.
-     *
-     * @return array<DailyPowerConsumption>
+     * @return list<PowerSeries>
      *
      * @throws AuthenticationException
      * @throws RequestException
      * @throws ScraperException
      */
-    public function getDailyPowerConsumption(?DateTimeImmutable $filterDate = null): array
+    public function getPowerSeries(): array
     {
         $initial = DailyPowerParser::parse($this->portal->fetchChartsPage());
         if ($initial->locations === []) {
@@ -112,17 +107,46 @@ final class CasablancaClient
                 throw new ScraperException("Missing or unexpected power chart for $code.");
             }
 
-            $readings = $chart->readings;
+            $results[] = new PowerSeries($code, $location['name'], $chart->readings);
+        }
+
+        return $results;
+    }
+
+    /**
+     * Get daily power consumption for all distribution points.
+     *
+     * Returns 5-minute interval power readings and calculated daily kWh
+     * for each distribution point (rack/circuit).
+     *
+     * @param DateTimeImmutable|null $filterDate If provided, only include readings from this date.
+     *                                           Use yesterday's date when running after midnight
+     *                                           to get complete previous day data.
+     *
+     * @return array<DailyPowerConsumption>
+     *
+     * @throws AuthenticationException
+     * @throws RequestException
+     * @throws ScraperException
+     */
+    public function getDailyPowerConsumption(?DateTimeImmutable $filterDate = null): array
+    {
+        $results = [];
+        foreach ($this->getPowerSeries() as $series) {
+            $readings = array_values(array_filter(
+                $series->readings,
+                static fn(PowerReading $reading) => $reading->powerKw !== null,
+            ));
             if ($filterDate !== null) {
                 $readings = DailyPowerParser::filterReadingsByDate($readings, $filterDate);
-                if ($readings === []) {
-                    continue;
-                }
+            }
+            if ($readings === []) {
+                continue;
             }
 
             $results[] = DailyPowerParser::calculateDailyConsumption(
-                locationCode: $code,
-                locationName: $location['name'],
+                locationCode: $series->locationCode,
+                locationName: $series->locationName,
                 date: $filterDate ?? $readings[0]->timestamp->setTime(0, 0),
                 readings: $readings,
             );

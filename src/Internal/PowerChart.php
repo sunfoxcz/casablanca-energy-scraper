@@ -17,6 +17,5 @@ final readonly class PowerChart
         public array $locations,
         public string $currentLocation,
         public array $readings,
-        public int $missingSampleCount,
     ) {}
 }

@@ -22,7 +22,7 @@ Assert::notContains('secret', (string) $error);
 Assert::null($error->getPrevious());
 
 $portal = new MockPortal(new Response(200, [], '<p>login password logon</p>'), new Response(502, [], 'secret'));
-$error = Assert::exception(fn() => $portal->client->getDailyPowerConsumption(), RequestException::class);
+$error = Assert::exception(fn() => $portal->client->getPowerSeries(), RequestException::class);
 assert($error instanceof RequestException);
 Assert::same(502, $error->getCode());
 Assert::notContains('secret', (string) $error);

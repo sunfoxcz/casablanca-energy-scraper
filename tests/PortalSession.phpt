@@ -32,7 +32,7 @@ Assert::count(3, $failed->client->getEnergyConsumptionDetail(2025, 3));
 Assert::same('POST', $failed->requests[4]->getMethod());
 
 $partial = new MockPortal($login, new Response(200, [], fixture('watts')), $expired, $expired);
-Assert::exception(fn() => $partial->client->getDailyPowerConsumption(), AuthenticationException::class);
+Assert::exception(fn() => $partial->client->getPowerSeries(), AuthenticationException::class);
 Assert::count(4, $partial->requests);
 
 $unauthorized = new MockPortal($login, new Response(401), $refresh, $detail);

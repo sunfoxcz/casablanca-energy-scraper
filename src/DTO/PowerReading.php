@@ -10,7 +10,7 @@ final readonly class PowerReading
 {
     public function __construct(
         public DateTimeImmutable $timestamp,
-        public float $powerKw,
-    ) {
-    }
+        /** Null when the portal has no measurement at this timestamp. */
+        public ?float $powerKw,
+    ) {}
 }
