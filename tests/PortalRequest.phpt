@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Nyholm\Psr7\Response;
+use GuzzleHttp\Psr7\Response;
 use Psr\Http\Client\ClientExceptionInterface;
 use Sunfox\CasablancaIsScraper\CasablancaClient;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;

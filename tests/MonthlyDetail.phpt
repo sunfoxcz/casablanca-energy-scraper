@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Nyholm\Psr7\Response;
+use GuzzleHttp\Psr7\Response;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 use Sunfox\CasablancaIsScraper\Parser\EnergyDetailParser;

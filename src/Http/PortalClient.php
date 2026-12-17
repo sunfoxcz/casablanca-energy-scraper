@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Sunfox\CasablancaIsScraper\Http;
 
+use GuzzleHttp\Client;
+use GuzzleHttp\Cookie\CookieJar;
+use GuzzleHttp\Psr7\HttpFactory;
+use GuzzleHttp\Psr7\UriResolver;
 use InvalidArgumentException;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -15,10 +18,6 @@ use SensitiveParameter;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Parser\HtmlDocument;
-use Symfony\Component\BrowserKit\CookieJar;
-use Symfony\Component\DomCrawler\UriResolver;
-use Symfony\Component\HttpClient\HttpClient;
-use Symfony\Component\HttpClient\Psr18Client;
 
 /** @internal */
 final class PortalClient
@@ -32,7 +31,7 @@ final class PortalClient
     private const string USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'
         . ' (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
-    private readonly Psr17Factory $factory;
+    private readonly HttpFactory $factory;
     private readonly ClientInterface $httpClient;
     private readonly CookieJar $cookieJar;
     private bool $authenticated = false;
@@ -44,12 +43,8 @@ final class PortalClient
         ?ClientInterface $httpClient = null,
     ) {
         $this->cookieJar = new CookieJar();
-        $this->factory = new Psr17Factory();
-        $this->httpClient = $httpClient ?? new Psr18Client(
-            HttpClient::create(['timeout' => 30, 'max_redirects' => 0]),
-            $this->factory,
-            $this->factory,
-        );
+        $this->factory = new HttpFactory();
+        $this->httpClient = $httpClient ?? new Client(['timeout' => 30, 'allow_redirects' => false]);
     }
 
     public function fetchStatsPage(int $page): string
@@ -80,7 +75,6 @@ final class PortalClient
         if ($xhr) {
             $request = $request->withHeader('X-Requested-With', 'XMLHttpRequest');
         }
-
 
         if (!$this->authenticated) {
             $this->authenticate();
@@ -156,7 +150,10 @@ final class PortalClient
     private function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
     {
         for ($redirects = 0;; $redirects++) {
-            $response = $this->sendOnce($request);
+            $outgoing = $this->cookieJar->withCookieHeader($request->withHeader('User-Agent', self::USER_AGENT));
+            $response = $this->httpClient->sendRequest($outgoing);
+            $this->cookieJar->extractCookies($outgoing, $response);
+
             $status = $response->getStatusCode();
             if (!in_array($status, [301, 302, 303, 307, 308], true)) {
                 return $response;
@@ -167,8 +164,8 @@ final class PortalClient
                 throw new RequestException('Invalid or excessive portal redirects.', $status);
             }
 
-            $target = UriResolver::resolve($location[0], (string) $request->getUri());
-            $uri = $this->factory->createUri($target)->withFragment('');
+            $target = $this->factory->createUri($location[0]);
+            $uri = UriResolver::resolve($request->getUri(), $target)->withFragment('');
             if ($uri->getScheme() . '://' . $uri->getAuthority() !== self::BASE_URL) {
                 throw new RequestException('Refused a redirect outside the portal.', $status);
             }
@@ -182,25 +179,5 @@ final class PortalClient
                 }
             }
         }
-    }
-
-    private function sendOnce(#[SensitiveParameter] RequestInterface $request): ResponseInterface
-    {
-        $url = (string) $request->getUri();
-        $outgoing = $request->withHeader('User-Agent', self::USER_AGENT);
-        $cookies = [];
-        /** @var array<string, string> $values */
-        $values = $this->cookieJar->allRawValues($url);
-        foreach ($values as $name => $value) {
-            $cookies[] = "$name=$value";
-        }
-        if ($cookies !== []) {
-            $outgoing = $outgoing->withHeader('Cookie', implode('; ', $cookies));
-        }
-
-        $response = $this->httpClient->sendRequest($outgoing);
-        $this->cookieJar->updateFromSetCookie($response->getHeader('Set-Cookie'), $url);
-
-        return $response;
     }
 }

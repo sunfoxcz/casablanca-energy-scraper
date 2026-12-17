@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use GuzzleHttp\Psr7\Response;
 use Nette\CommandLine\ColorDepth;
 use Nette\CommandLine\Console;
-use Nyholm\Psr7\Response;
 use Sunfox\CasablancaIsScraper\Console\Application;
 use Tester\Assert;
 
