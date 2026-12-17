@@ -23,14 +23,10 @@
         "guzzlehttp/guzzle": "^7.0 || ^8.0",
         "guzzlehttp/psr7": "^2.0 || ^3.0",
         "nette/command-line": "^2.0",
-        "nyholm/psr7": "^1.8",
         "psr/http-client": "^1.0",
         "psr/http-factory": "^1.0",
         "psr/http-message": "^1.1 || ^2.0",
-        "symfony/browser-kit": "^7.4 || ^8.0",
-        "symfony/dom-crawler": "^7.4 || ^8.0",
-        "symfony/dotenv": "^7.4 || ^8.0",
-        "symfony/http-client": "^7.4 || ^8.0"
+        "symfony/dotenv": "^7.4 || ^8.0"
     },
     "require-dev": {
         "dresscode/dresscode": "^1.4",
