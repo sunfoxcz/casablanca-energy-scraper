@@ -24,7 +24,8 @@
     },
     "require-dev": {
         "nette/tester": "~2.7.0",
-        "phpstan/phpstan": "^2.0"
+        "phpstan/phpstan": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0"
     },
     "autoload": {
         "psr-4": {
@@ -32,7 +33,8 @@
         }
     },
     "scripts": {
-        "tests": "@php vendor/bin/tester -s tests"
+        "tests": "@php vendor/bin/tester -s tests",
+        "phpstan": "@php vendor/bin/phpstan analyse --no-progress"
     },
     "config": {
         "sort-packages": true
