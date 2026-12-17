@@ -6,6 +6,4 @@ namespace Sunfox\CasablancaIsScraper\Exception;
 
 use RuntimeException;
 
-class CasablancaException extends RuntimeException
-{
-}
+class CasablancaException extends RuntimeException {}

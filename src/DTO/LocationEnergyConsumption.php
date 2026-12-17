@@ -13,6 +13,5 @@ final readonly class LocationEnergyConsumption
         public ?string $locationCode,
         public float $totalConsumptionKwh,
         public float $overLimitKwh,
-    ) {
-    }
+    ) {}
 }

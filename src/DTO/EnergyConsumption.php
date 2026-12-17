@@ -11,6 +11,5 @@ final readonly class EnergyConsumption
         public int $month,
         public float $totalConsumptionKwh,
         public float $overLimitKwh,
-    ) {
-    }
+    ) {}
 }
