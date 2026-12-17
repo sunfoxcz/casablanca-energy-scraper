@@ -6,7 +6,7 @@ namespace Sunfox\CasablancaIsScraper\DTO;
 
 use DateTimeImmutable;
 
-readonly class PowerReading
+final readonly class PowerReading
 {
     public function __construct(
         public DateTimeImmutable $timestamp,

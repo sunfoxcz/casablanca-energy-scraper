@@ -6,7 +6,7 @@ namespace Sunfox\CasablancaIsScraper\DTO;
 
 use DateTimeImmutable;
 
-readonly class DailyPowerConsumption
+final readonly class DailyPowerConsumption
 {
     /**
      * @param array<PowerReading> $readings Individual 5-minute power readings

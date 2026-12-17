@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Sunfox\CasablancaIsScraper\DTO;
 
-readonly class EnergyConsumption
+final readonly class EnergyConsumption
 {
     public function __construct(
         public int $year,
