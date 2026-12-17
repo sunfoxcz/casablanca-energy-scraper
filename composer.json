@@ -18,16 +18,17 @@
     ],
     "require": {
         "php": "^8.4",
-        "guzzlehttp/guzzle": "^7.0",
         "ext-dom": "*",
-        "ext-libxml": "*"
+        "ext-libxml": "*",
+        "guzzlehttp/guzzle": "^7.0",
+        "nette/command-line": "^2.0",
+        "symfony/dotenv": "^7.4 || ^8.0"
     },
     "require-dev": {
         "dresscode/dresscode": "^1.4",
         "nette/tester": "~2.7.0",
         "phpstan/phpstan": "^2.0",
-        "phpstan/phpstan-strict-rules": "^2.0",
-        "symfony/dotenv": "^7.4"
+        "phpstan/phpstan-strict-rules": "^2.0"
     },
     "autoload": {
         "psr-4": {
