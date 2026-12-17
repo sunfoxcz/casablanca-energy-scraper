@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Sunfox\CasablancaIsScraper\CasablancaClient;
+use Symfony\Component\Dotenv\Dotenv;
 use Tester\Assert;
 use Tester\Environment;
 
@@ -12,22 +13,20 @@ Environment::setup();
 
 $email = getenv('CASABLANCA_EMAIL');
 $password = getenv('CASABLANCA_PASSWORD');
-if ($email === false && $password === false && getenv('CASABLANCA_TEST_CONFIG') === '1') {
+$envFile = __DIR__ . '/../.env';
+if (($email === false || $password === false) && file_exists($envFile)) {
     try {
-        $configFile = __DIR__ . '/../config.php';
-        $config = is_file($configFile) ? require $configFile : null;
+        new Dotenv()->load($envFile);
     } catch (Throwable) {
-        throw new RuntimeException('Could not load config.php for the live test.');
+        throw new RuntimeException('Could not load .env for the live test. Check its syntax and permissions.');
     }
 
-    if (is_array($config)) {
-        $email = $config['login'] ?? null;
-        $password = $config['password'] ?? null;
-    }
+    $email = $email === false ? ($_ENV['CASABLANCA_EMAIL'] ?? false) : $email;
+    $password = $password === false ? ($_ENV['CASABLANCA_PASSWORD'] ?? false) : $password;
 }
 
 if (!is_string($email) || $email === '' || !is_string($password) || $password === '') {
-    throw new RuntimeException('Set CASABLANCA_EMAIL and CASABLANCA_PASSWORD or opt in to config.php.');
+    throw new RuntimeException('Set CASABLANCA_EMAIL and CASABLANCA_PASSWORD in the environment or root .env file.');
 }
 
 $operation = 'monthly summaries';

@@ -26,7 +26,8 @@
         "dresscode/dresscode": "^1.4",
         "nette/tester": "~2.7.0",
         "phpstan/phpstan": "^2.0",
-        "phpstan/phpstan-strict-rules": "^2.0"
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "symfony/dotenv": "^7.4"
     },
     "autoload": {
         "psr-4": {

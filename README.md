@@ -69,7 +69,7 @@ composer check
 
 The offline tests use local fixtures and run in CI on PHP 8.4, 8.5, and 8.6. The live smoke test checks the first summary page, one closed month's detail, and the power charts through one client.
 
-To run it, export `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` and run `composer tests-live`. You can also create a local, ignored `config.php` at the project root that returns an array with `login` and `password` keys. With both credential variables unset, run `CASABLANCA_TEST_CONFIG=1 composer tests-live` to use that file.
+Run `composer tests-live` with `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` set. Export them in your shell or copy `.env.example` to an ignored `.env` file at the project root and fill in both values. Exported values take precedence. In `.env`, use single quotes to preserve spaces, `#`, and literal `$` characters.
 
 ## License
 
