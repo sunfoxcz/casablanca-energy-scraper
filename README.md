@@ -33,6 +33,33 @@ foreach ($data as $consumption) {
 }
 ```
 
+## Monthly detail
+
+Use the same client for all requested months to reuse the login. One detail
+request returns all distribution points for that month. The portal lists
+separate detail links, so `getEnergyConsumption()` only loads the summaries.
+
+```php
+foreach ($client->getEnergyConsumptionDetail(year: 2026, month: 11) as $point) {
+    printf(
+        "%s: %.2f kWh (over limit: %.2f kWh)\n",
+        $point->locationCode ?? $point->locationName,
+        $point->totalConsumptionKwh,
+        $point->overLimitKwh,
+    );
+}
+```
+
+The monthly table provides location names. The parser derives chart codes
+such as `HC1-02-03-A` for standard rack labels and keeps `locationCode` null
+for other labels. Zero readings are included. The portal displays values to
+two decimal places, so the sum of individual readings can differ slightly
+from the monthly summary.
+
+Invalid periods throw
+`InvalidArgumentException`. An unexpected month, empty detail or malformed
+reading throws `ScraperException`.
+
 ## Example Scripts
 
 See the `examples/` directory for usage examples:
@@ -47,9 +74,14 @@ php examples/export-to-csv.php
 
 ## Tests
 
-Run `php tests/consumption.php` to check authentication, monthly summaries and
-daily power readings offline. The fixtures use simplified portal HTML with
-synthetic location names and measurements. No credentials are required.
+Run both offline tests from the project root. The fixtures use simplified
+portal HTML with synthetic location names and measurements. No credentials
+are required.
+
+```bash
+php tests/consumption.php
+php tests/monthly-detail.php
+```
 
 ## License
 

@@ -9,8 +9,10 @@ use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\GuzzleException;
+use InvalidArgumentException;
 use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
+use Sunfox\CasablancaIsScraper\DTO\LocationEnergyConsumption;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 use Sunfox\CasablancaIsScraper\Parser\DailyPowerParser;
@@ -74,6 +76,35 @@ final class CasablancaClient
         $allData = $this->deduplicateAndSort($allData);
 
         return $allData;
+    }
+
+    /**
+     * Fetch all distribution points in one monthly detail request.
+     *
+     * @return list<LocationEnergyConsumption>
+     *
+     * @throws InvalidArgumentException
+     * @throws AuthenticationException
+     * @throws ScraperException
+     */
+    public function getEnergyConsumptionDetail(int $year, int $month): array
+    {
+        if ($year < 1000 || $year > 9999 || $month < 1 || $month > 12) {
+            throw new InvalidArgumentException('Expected a four-digit year and a month from 1 to 12.');
+        }
+
+        $this->authenticate();
+        try {
+            $response = $this->httpClient->request('GET', '/serverhousing', [
+                'query' => ['mereni_energie_detail' => 1, 'year' => $year, 'month' => $month],
+                'headers' => ['X-Requested-With' => 'XMLHttpRequest'],
+                'cookies' => $this->cookieJar,
+            ]);
+        } catch (GuzzleException $e) {
+            throw new ScraperException("Failed to fetch energy detail for $month/$year.", 0, $e);
+        }
+
+        return EnergyStatsParser::parseDetail((string) $response->getBody(), $year, $month);
     }
 
     /**
