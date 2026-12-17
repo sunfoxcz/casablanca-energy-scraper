@@ -28,12 +28,12 @@ final readonly class Application
     /** @param list<string>|null $argv */
     public function run(?array $argv = null): int
     {
-        $program = new Command('casablanca-is-scraper', commandRequired: true);
+        $program = new Command('casablanca-energy-scraper', commandRequired: true);
         $program->addSection('Commands')->addCommandsFrom($this);
         $program->addSection('Examples')->addText(<<<'HELP'
-              casablanca-is-scraper summary --pages 2
-              casablanca-is-scraper detail 2026-11
-              casablanca-is-scraper power --limit 6
+              casablanca-energy-scraper summary --pages 2
+              casablanca-energy-scraper detail 2026-11
+              casablanca-energy-scraper power --limit 6
             HELP);
         $program->addSection('Credentials')->addText(<<<'HELP'
               Set `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` in your shell
@@ -42,8 +42,8 @@ final readonly class Application
 
         $runner = new Runner(
             $program,
-            title: static fn(Console $out) => $out->color('aqua', 'Casablanca IS Scraper'),
-            version: InstalledVersions::getPrettyVersion('sunfoxcz/casablanca-is-scraper'),
+            title: static fn(Console $out) => $out->color('aqua', 'Casablanca Energy Scraper'),
+            version: InstalledVersions::getPrettyVersion('sunfoxcz/casablanca-energy-scraper'),
             colorFlag: true,
             helpWhenEmpty: true,
             errorExitCode: 1,

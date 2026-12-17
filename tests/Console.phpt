@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Composer\InstalledVersions;
 use GuzzleHttp\Psr7\Response;
 use Nette\CommandLine\ColorDepth;
 use Nette\CommandLine\Console;
@@ -32,6 +33,8 @@ $offline = new MockPortal();
 Assert::same(0, $status);
 Assert::same('', $error);
 Assert::same($help, runCli($offline, ['--help'])[1]);
+Assert::contains('Casablanca Energy Scraper', $help);
+Assert::contains('casablanca-energy-scraper summary --pages 2', $help);
 Assert::contains('summary', $help);
 Assert::contains('detail', $help);
 Assert::contains('power', $help);
@@ -41,6 +44,14 @@ Assert::contains("\e[", runCli($offline, ['--help'], ColorDepth::Ansi16)[1]);
 Assert::same($help, runCli($offline, ['--no-color', '-h'], ColorDepth::Ansi16)[1]);
 Assert::contains('--limit', runCli($offline, ['power', '--help'])[1]);
 Assert::contains('YYYY-MM', runCli($offline, ['detail', '--help'])[1]);
+
+[$status, $version, $error] = runCli($offline, ['--version']);
+Assert::same(0, $status);
+Assert::same('', $error);
+Assert::same(
+    'Casablanca Energy Scraper ' . InstalledVersions::getPrettyVersion('sunfoxcz/casablanca-energy-scraper'),
+    trim($version),
+);
 
 foreach ([
     ['unknown'],

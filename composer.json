@@ -1,5 +1,5 @@
 {
-    "name": "sunfoxcz/casablanca-is-scraper",
+    "name": "sunfoxcz/casablanca-energy-scraper",
     "description": "PHP library for scraping energy consumption data from Casablanca IS portal",
     "type": "library",
     "license": "MIT",
@@ -40,7 +40,7 @@
         }
     },
     "bin": [
-        "bin/casablanca-is-scraper"
+        "bin/casablanca-energy-scraper"
     ],
     "scripts": {
         "tests": "@php vendor/bin/tester -s tests",

@@ -3,20 +3,20 @@
 Read monthly energy consumption and recent power readings from the Casablanca IS portal at `online.casablanca.cz`. Requires PHP 8.4 or newer with `dom` and `libxml`.
 
 ```bash
-composer require sunfoxcz/casablanca-is-scraper
+composer require sunfoxcz/casablanca-energy-scraper
 ```
 
 ## Command line
 
-Run `vendor/bin/casablanca-is-scraper` for help or add `--help` to any command. In a source checkout, use `bin/casablanca-is-scraper` after `composer install`.
+Run `vendor/bin/casablanca-energy-scraper` for help or add `--help` to any command. In a source checkout, use `bin/casablanca-energy-scraper` after `composer install`.
 
 For data commands, export `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` or put them in a private `.env` file in the directory where you run the command. Exported values take precedence. Help and version information work offline.
 
 ```bash
-vendor/bin/casablanca-is-scraper summary
-vendor/bin/casablanca-is-scraper summary --pages 2
-vendor/bin/casablanca-is-scraper detail 2026-11
-vendor/bin/casablanca-is-scraper power --limit 6
+vendor/bin/casablanca-energy-scraper summary
+vendor/bin/casablanca-energy-scraper summary --pages 2
+vendor/bin/casablanca-energy-scraper detail 2026-11
+vendor/bin/casablanca-energy-scraper power --limit 6
 ```
 
 `summary` reads one page by default. Use `summary --all` for every page. `power` shows the latest three samples per distribution point by default. Use `power --all` for every sample in the current graph. The UTC offset distinguishes repeated local times when daylight saving ends. Missing samples appear as `missing`.
