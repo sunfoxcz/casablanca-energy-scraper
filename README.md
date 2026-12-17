@@ -47,9 +47,11 @@ foreach ($client->getPowerSeries() as $point) {
 }
 ```
 
-`getPowerSeries()` returns a rolling window of five-minute readings for each distribution point, with timestamps in `Europe/Prague`. The first and last timestamps depend on the data available in each chart. Poll periodically and store readings by location code and timestamp instant to build the history your application needs for day-end and energy calculations.
+`getPowerSeries()` returns a rolling window of five-minute readings for each distribution point, with timestamps in `Europe/Prague`. A missing measurement keeps its original timestamp and has `powerKw === null`. A measured zero has `powerKw === 0.0`. Coverage before the first timestamp and after the last is unknown. Poll periodically and store readings by location code and timestamp instant to build the history your application needs for day-end and energy calculations.
 
-Reuse a client across summary, detail, and power calls to reuse its authenticated session. The client throws `AuthenticationException` for rejected credentials, `RequestException` for failed portal requests, and `ScraperException` for malformed data. Invalid month and page arguments throw `InvalidArgumentException`.
+Reuse a client across summary, detail, and power calls to share its authenticated session. If authentication expires during a data request, the client signs in again and retries that request once.
+
+The client throws `AuthenticationException` for rejected credentials, `RequestException` for failed portal requests, and `ScraperException` for malformed data. All three extend `Sunfox\CasablancaIsScraper\Exception\CasablancaException`. Invalid month and page arguments throw `InvalidArgumentException`.
 
 ## Upgrading
 
