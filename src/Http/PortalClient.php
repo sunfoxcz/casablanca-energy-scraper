@@ -72,7 +72,14 @@ final class PortalClient
             $this->authenticate();
         }
 
-        return $this->request('GET', $url, $options);
+        try {
+            return $this->request('GET', $url, $options);
+        } catch (AuthenticationException) {
+            // A session can expire between pages. Only replay this idempotent request, once.
+            $this->authenticate();
+
+            return $this->request('GET', $url, $options);
+        }
     }
 
     private function authenticate(): void
@@ -110,6 +117,7 @@ final class PortalClient
 
         $status = $response->getStatusCode();
         if ($status === 401 || ($method === 'POST' && $status === 403)) {
+            $this->authenticated = false;
             throw new AuthenticationException('The portal rejected authentication.', $status);
         }
         if ($status < 200 || $status >= 300) {
@@ -118,6 +126,7 @@ final class PortalClient
 
         $html = (string) $response->getBody();
         if (self::isLoginForm($html)) {
+            $this->authenticated = false;
             throw new AuthenticationException('The portal returned the login form.');
         }
 
