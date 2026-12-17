@@ -9,64 +9,55 @@ use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\DTO\LocationEnergyConsumption;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 
+/** @internal */
 final class EnergyStatsParser
 {
-    /**
-     * Parse HTML and extract energy consumption data.
-     *
-     * @return array<EnergyConsumption>
-     */
+    /** @return list<EnergyConsumption> */
     public static function parse(string $html): array
     {
-        $data = [];
-
         $xpath = HtmlDocument::xpath($html);
-        $rows = $xpath->query('//table//tr');
-
+        $rows = $xpath->query('//table//tr[td and not(.//table)]');
         if ($rows === false) {
-            return $data;
+            throw new ScraperException('Cannot read the energy summary.');
         }
 
+        $data = [];
+        $empty = false;
         foreach ($rows as $row) {
             if (!$row instanceof DOMElement) {
                 continue;
             }
 
-            $cells = $xpath->query('.//td', $row);
-
-            if ($cells === false || $cells->length < 3) {
+            $cells = $row->getElementsByTagName('td');
+            $period = trim($cells->item(0)->textContent ?? '');
+            if ($period === 'Bez dat') {
+                $empty = true;
                 continue;
             }
 
-            $monthCell = $cells->item(0);
-            $totalCell = $cells->item(1);
-            $overLimitCell = $cells->item(2);
-
-            if (
-                !$monthCell instanceof DOMElement
-                || !$totalCell instanceof DOMElement
-                || !$overLimitCell instanceof DOMElement
-            ) {
-                continue;
-            }
-
-            $monthValue = trim($monthCell->textContent);
-            $totalConsumption = trim($totalCell->textContent);
-            $overLimit = trim($overLimitCell->textContent);
-
-            if (!preg_match('/^(\d{2})\/(\d{4})$/', $monthValue, $matches)) {
+            if (preg_match('/^(\d{2})\/(\d{4})$/', $period, $matches) !== 1) {
+                if (preg_match('/\d\s*kWh/iu', $row->textContent) === 1) {
+                    throw new ScraperException('Invalid energy summary period.');
+                }
                 continue;
             }
 
             $month = (int) $matches[1];
             $year = (int) $matches[2];
+            if ($month < 1 || $month > 12 || $year < 1000) {
+                throw new ScraperException('Invalid energy summary period.');
+            }
 
             $data[] = new EnergyConsumption(
                 year: $year,
                 month: $month,
-                totalConsumptionKwh: self::parseConsumptionValue($totalConsumption),
-                overLimitKwh: self::parseConsumptionValue($overLimit),
+                totalConsumptionKwh: EnergyValueParser::parse($cells->item(1)->textContent ?? ''),
+                overLimitKwh: EnergyValueParser::parse($cells->item(2)->textContent ?? ''),
             );
+        }
+
+        if ($data === [] && !$empty) {
+            throw new ScraperException('Missing energy summary.');
         }
 
         return $data;
@@ -103,7 +94,8 @@ final class EnergyStatsParser
 
             // Monthly HTML only has labels. Match the daily chart codes for known rack labels.
             $code = null;
-            if (preg_match('/^([A-Z0-9]+), řada ([0-9]+), stojan ([0-9]+), sekce ([A-Z])$/u', $name, $parts)) {
+            $pattern = '/^([A-Z0-9]+), řada ([0-9]+), stojan ([0-9]+), sekce ([A-Z])$/u';
+            if (preg_match($pattern, $name, $parts) === 1) {
                 $code = sprintf('%s-%02d-%02d-%s', $parts[1], $parts[2], $parts[3], $parts[4]);
             }
             $data[] = new LocationEnergyConsumption(
@@ -111,24 +103,11 @@ final class EnergyStatsParser
                 month: $month,
                 locationName: $name,
                 locationCode: $code,
-                totalConsumptionKwh: self::parseConsumptionValue($cells->item(1)->textContent ?? ''),
-                overLimitKwh: self::parseConsumptionValue($cells->item(2)->textContent ?? ''),
+                totalConsumptionKwh: EnergyValueParser::parse($cells->item(1)->textContent ?? ''),
+                overLimitKwh: EnergyValueParser::parse($cells->item(2)->textContent ?? ''),
             );
         }
 
         return $data;
-    }
-
-    /**
-     * Parse consumption value from Czech format to float.
-     * "3 496,85 kWh" -> 3496.85
-     */
-    private static function parseConsumptionValue(string $value): float
-    {
-        if (!preg_match('/^\s*([0-9]+(?:\s+[0-9]{3})*(?:[,.][0-9]+)?)\s*kWh\s*$/iu', $value, $match)) {
-            throw new ScraperException('Invalid energy value.');
-        }
-
-        return (float) str_replace(',', '.', preg_replace('/\s+/u', '', $match[1]) ?? $match[1]);
     }
 }
