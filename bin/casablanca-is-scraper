@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Sunfox\CasablancaIsScraper\Console\Application;
+
+$autoload = $_composer_autoload_path ?? __DIR__ . '/../vendor/autoload.php';
+if (!is_string($autoload) || !is_file($autoload)) {
+    fwrite(STDERR, "Run composer install before starting the scraper.\n");
+    exit(1);
+}
+
+require $autoload;
+
+try {
+    exit(new Application()->run());
+} catch (Throwable) {
+    fwrite(STDERR, "Unexpected failure while running the scraper.\n");
+    exit(1);
+}
