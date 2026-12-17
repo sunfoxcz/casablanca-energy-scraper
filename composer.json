@@ -20,6 +20,8 @@
         "php": "^8.4",
         "ext-dom": "*",
         "ext-libxml": "*",
+        "guzzlehttp/guzzle": "^7.0 || ^8.0",
+        "guzzlehttp/psr7": "^2.0 || ^3.0",
         "nette/command-line": "^2.0",
         "nyholm/psr7": "^1.8",
         "psr/http-client": "^1.0",
