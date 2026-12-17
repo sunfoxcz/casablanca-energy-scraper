@@ -68,6 +68,45 @@ foreach ($client->getPowerSeries() as $point) {
 
 Reuse a client across summary, detail, and power calls to share its authenticated session. If authentication expires during a data request, the client signs in again and retries that request once.
 
+## Sample PHP results
+
+These result arrays use a fictional distribution point and made-up values. The power series is shortened to three readings.
+
+```php
+use Sunfox\CasablancaIsScraper\DTO\{EnergyConsumption, LocationEnergyConsumption, PowerReading, PowerSeries};
+
+// getEnergyConsumption()
+$summaries = [
+    new EnergyConsumption(year: 2026, month: 11, totalConsumptionKwh: 91.25, overLimitKwh: 2.5),
+];
+
+// getEnergyConsumptionDetail(year: 2026, month: 11)
+$detail = [
+    new LocationEnergyConsumption(
+        year: 2026,
+        month: 11,
+        locationName: 'DEMO, řada 1, stojan 2, sekce A',
+        locationCode: 'DEMO-01-02-A',
+        totalConsumptionKwh: 91.25,
+        overLimitKwh: 2.5,
+    ),
+];
+
+// getPowerSeries()
+$prague = new DateTimeZone('Europe/Prague');
+$series = [
+    new PowerSeries(
+        locationCode: 'DEMO-01-02-A',
+        locationName: 'DEMO, řada 1, stojan 2, sekce A',
+        readings: [
+            new PowerReading(timestamp: new DateTimeImmutable('2026-12-01 09:00', $prague), powerKw: 0.42),
+            new PowerReading(timestamp: new DateTimeImmutable('2026-12-01 09:05', $prague), powerKw: 0.0),
+            new PowerReading(timestamp: new DateTimeImmutable('2026-12-01 09:10', $prague), powerKw: null),
+        ],
+    ),
+];
+```
+
 ## HTTP client
 
 `CasablancaClient` uses Guzzle by default. Pass a `Psr\Http\Client\ClientInterface` as the optional third constructor argument `$httpClient` to use your own PSR-18 client. Configure it to return 3xx responses directly. The scraper follows portal redirects and stores cookies from each response.
