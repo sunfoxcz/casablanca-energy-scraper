@@ -70,7 +70,7 @@ Reuse a client across summary, detail, and power calls to share its authenticate
 
 ## HTTP client
 
-`CasablancaClient` uses Symfony HttpClient by default. Its optional third argument `$httpClient` accepts a PSR-18 client. Configure it to return 3xx responses directly so the scraper can store cookies from each redirect. The scraper manages the cookie jar.
+`CasablancaClient` uses Guzzle by default. Pass a `Psr\Http\Client\ClientInterface` as the optional third constructor argument `$httpClient` to use your own PSR-18 client. Configure it to return 3xx responses directly. The scraper follows portal redirects and stores cookies from each response.
 
 The client throws `AuthenticationException` for rejected credentials, `RequestException` for failed portal requests, and `ScraperException` for malformed data. All three extend `Sunfox\CasablancaIsScraper\Exception\CasablancaException`. Invalid month and page arguments throw `InvalidArgumentException`.
 
