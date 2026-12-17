@@ -7,7 +7,11 @@ use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';
 
-$html = str_replace('<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head>', '', fixture('watts'));
+$html = str_replace(
+    '<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head>',
+    '',
+    fixture('watts'),
+);
 $previous = libxml_use_internal_errors(false);
 try {
     $chart = DailyPowerParser::parse($html);
@@ -15,7 +19,7 @@ try {
     Assert::same('HC1, řada 2, stojan 3, sekce A', $chart['locations'][0]['name']);
 
     libxml_use_internal_errors(true);
-    (new DOMDocument())->loadXML('<invalid>');
+    new DOMDocument()->loadXML('<invalid>');
     $errors = libxml_get_errors();
     DailyPowerParser::parse($html);
     Assert::true(libxml_use_internal_errors());

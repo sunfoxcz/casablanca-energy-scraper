@@ -7,6 +7,7 @@ namespace Sunfox\CasablancaIsScraper\Parser;
 use DateTimeImmutable;
 use DOMElement;
 use DOMXPath;
+use JsonException;
 use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\DTO\PowerReading;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
@@ -22,49 +23,32 @@ final class DailyPowerParser
      *     locations: array<array{code: string, name: string}>,
      *     currentLocation: string,
      *     readings: array<PowerReading>,
-     *     date: DateTimeImmutable|null
+     *     date: DateTimeImmutable,
+     *     missingSampleCount: int
      * }
      */
     public static function parse(string $html): array
     {
         $xpath = HtmlDocument::xpath($html);
 
-        $result = [
-            'locations' => self::parseLocations($xpath),
-            'currentLocation' => self::parseCurrentLocation($xpath),
-            'readings' => [],
-            'date' => null,
-        ];
-
         $canvases = $xpath->query('//canvas[@id="measurements-server_power_chart-power"]');
         $canvas = $canvases !== false ? $canvases->item(0) : null;
-
         if (!$canvas instanceof DOMElement) {
-            return $result;
+            throw new ScraperException('Missing power chart.');
         }
 
-        $labelsJson = $canvas->getAttribute('data-labels');
-        $dataJson = $canvas->getAttribute('data-data1');
-        $dataLabel = $canvas->getAttribute('data-data1label');
-
-        if ($labelsJson === '' || $dataJson === '') {
-            return $result;
+        $labels = self::decodeList($canvas->getAttribute('data-labels'));
+        $data = self::decodeList($canvas->getAttribute('data-data1'));
+        if (count($labels) !== count($data)) {
+            throw new ScraperException('Power chart labels and values have different lengths.');
         }
 
-        /** @var array<string> $labels */
-        $labels = json_decode($labelsJson, true) ?? [];
-        /** @var array<float> $data */
-        $data = json_decode($dataJson, true) ?? [];
-
-        // Detect unit and set conversion factor (convert everything to kW)
-        $conversionFactor = 1.0;
-        if (str_contains($dataLabel, '(W)') && !str_contains($dataLabel, '(kW)')) {
-            $conversionFactor = 0.001; // Convert W to kW
-        }
-
-        if (count($labels) === 0 || count($data) === 0) {
-            return $result;
-        }
+        $unit = trim($canvas->getAttribute('data-data1label'));
+        $conversionFactor = match (true) {
+            str_ends_with($unit, '(kW)') => 1.0,
+            str_ends_with($unit, '(W)') => 0.001,
+            default => throw new ScraperException('Unknown power chart unit.'),
+        };
 
         $readings = [];
         $year = (int) date('Y');
@@ -73,28 +57,32 @@ final class DailyPowerParser
 
         // First pass: find the first labeled timestamp to establish the base
         foreach ($labels as $index => $label) {
-            if ($label !== '') {
+            if (!is_string($label)) {
+                throw new ScraperException('Invalid power chart label.');
+            }
+            if ($label !== '' && $baseTimestamp === null) {
                 $baseTimestamp = self::parseTimestamp($label, $year);
                 if ($baseTimestamp !== null) {
                     $baseIndex = $index;
-                    break;
                 }
             }
         }
 
         if ($baseTimestamp === null) {
-            return $result;
+            throw new ScraperException('Missing power chart timestamp.');
         }
 
         $date = $baseTimestamp->setTime(0, 0);
 
         // Second pass: calculate all timestamps based on index offset from base
-        foreach ($labels as $index => $label) {
-            if (!isset($data[$index])) {
+        foreach ($data as $index => $value) {
+            if ($value === null) {
                 continue;
             }
 
-            $powerKw = (float) $data[$index] * $conversionFactor;
+            if ((!is_int($value) && !is_float($value)) || !is_finite($value)) {
+                throw new ScraperException("Invalid power reading at index $index.");
+            }
 
             // Calculate minutes from midnight based on index difference from base
             $indexDiff = $index - $baseIndex;
@@ -120,14 +108,37 @@ final class DailyPowerParser
 
             $readings[] = new PowerReading(
                 timestamp: $timestamp,
-                powerKw: $powerKw,
+                powerKw: $value * $conversionFactor,
             );
         }
 
-        $result['readings'] = $readings;
-        $result['date'] = $date;
+        if ($readings === []) {
+            throw new ScraperException('No power readings available.');
+        }
 
-        return $result;
+        return [
+            'locations' => self::parseLocations($xpath),
+            'currentLocation' => self::parseCurrentLocation($xpath),
+            'readings' => $readings,
+            'date' => $date,
+            'missingSampleCount' => count($data) - count($readings),
+        ];
+    }
+
+    /** @return non-empty-list<mixed> */
+    private static function decodeList(string $json): array
+    {
+        try {
+            $values = json_decode($json, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new ScraperException('Invalid power chart JSON.', 0, $e);
+        }
+
+        if (!is_array($values) || !array_is_list($values) || $values === []) {
+            throw new ScraperException('Expected a non-empty power chart array.');
+        }
+
+        return $values;
     }
 
     /**
@@ -185,7 +196,7 @@ final class DailyPowerParser
     private static function parseTimestamp(string $label, int $year): ?DateTimeImmutable
     {
         // Format: "31.01. 00:55"
-        if (!preg_match('/^(\d{2})\.(\d{2})\.\s+(\d{2}):(\d{2})$/', $label, $matches)) {
+        if (1 !== preg_match('/^(\d{2})\.(\d{2})\.\s+(\d{2}):(\d{2})$/', $label, $matches)) {
             return null;
         }
 
@@ -196,7 +207,7 @@ final class DailyPowerParser
 
         $timestamp = DateTimeImmutable::createFromFormat(
             'Y-m-d H:i:s',
-            sprintf('%04d-%02d-%02d %02d:%02d:00', $year, $month, $day, $hour, $minute)
+            sprintf('%04d-%02d-%02d %02d:%02d:00', $year, $month, $day, $hour, $minute),
         );
 
         return $timestamp !== false ? $timestamp : null;
@@ -257,7 +268,7 @@ final class DailyPowerParser
 
         return array_values(array_filter(
             $readings,
-            fn(PowerReading $r) => $r->timestamp->format('Y-m-d') === $dateString
+            fn(PowerReading $r) => $r->timestamp->format('Y-m-d') === $dateString,
         ));
     }
 }
