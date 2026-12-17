@@ -141,7 +141,7 @@ function exportSummary(array $data, string $filename): void
         throw new RuntimeException("Failed to open file for writing: $filename");
     }
 
-    fputcsv($fp, ['date', 'location_code', 'location_name', 'total_kwh', 'average_kw', 'peak_kw', 'readings_count']);
+    fputcsv($fp, ['date', 'location_code', 'location_name', 'total_kwh', 'average_kw', 'peak_kw', 'readings_count'], escape: '');
 
     foreach ($data as $consumption) {
         fputcsv($fp, [
@@ -152,7 +152,7 @@ function exportSummary(array $data, string $filename): void
             number_format($consumption->averageKw, 4, '.', ''),
             number_format($consumption->peakKw, 4, '.', ''),
             count($consumption->readings),
-        ]);
+        ], escape: '');
     }
 
     fclose($fp);
@@ -171,7 +171,7 @@ function exportDetailedReadings(array $data, string $filename): void
         throw new RuntimeException("Failed to open file for writing: $filename");
     }
 
-    fputcsv($fp, ['timestamp', 'location_code', 'location_name', 'power_kw']);
+    fputcsv($fp, ['timestamp', 'location_code', 'location_name', 'power_kw'], escape: '');
 
     foreach ($data as $consumption) {
         foreach ($consumption->readings as $reading) {
@@ -180,7 +180,7 @@ function exportDetailedReadings(array $data, string $filename): void
                 $consumption->locationCode,
                 $consumption->locationName,
                 number_format($reading->powerKw, 4, '.', ''),
-            ]);
+            ], escape: '');
         }
     }
 

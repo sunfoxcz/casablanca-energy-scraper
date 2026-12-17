@@ -85,14 +85,14 @@ function exportToCsv(array $data, string $filename): void
         throw new RuntimeException("Failed to open file for writing: $filename");
     }
 
-    fputcsv($fp, ['month', 'total_consumption_kwh', 'over_limit_kwh']);
+    fputcsv($fp, ['month', 'total_consumption_kwh', 'over_limit_kwh'], escape: '');
 
     foreach ($data as $item) {
         fputcsv($fp, [
             sprintf('%02d/%04d', $item->month, $item->year),
             number_format($item->totalConsumptionKwh, 2, '.', ''),
             number_format($item->overLimitKwh, 2, '.', ''),
-        ]);
+        ], escape: '');
     }
 
     fclose($fp);
