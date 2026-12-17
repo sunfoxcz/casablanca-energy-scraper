@@ -1,6 +1,7 @@
 use: perCs
 
 paths:
+    - bin/casablanca-is-scraper
     - src
     - tests
 
