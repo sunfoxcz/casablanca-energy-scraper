@@ -56,17 +56,6 @@ Reuse a client across summary, detail, and power calls to reuse its authenticate
 - Replace calls to `getDailyPowerConsumption()` with `getPowerSeries()`. Filter dates and calculate daily totals from the readings your application has stored.
 - Pass `maxPages: null` when a caller that previously used `getEnergyConsumption()` needs the full summary history.
 
-## CSV examples
-
-Set `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD`, or create an ignored `config.php` in the project root that returns an array with `login` and `password` keys.
-
-```bash
-php examples/export-to-csv.php
-php examples/export-power-series.php
-```
-
-The power export writes ISO 8601 timestamps and leaves the `power_kw` column empty for missing readings.
-
 ## Development
 
 ```bash
@@ -76,7 +65,9 @@ composer check
 
 `composer check` runs DressCode with PER Coding Style, PHPStan at its highest level with strict rules, and the offline Nette Tester suite. Run them individually with `composer cs`, `composer phpstan`, and `composer tests`. Use `composer fix-cs` to apply style fixes.
 
-The offline tests use local fixtures and run in CI on PHP 8.4, 8.5, and 8.6. For a live smoke test, export both credential variables and run `composer tests-live`. To explicitly use the ignored local configuration, run `CASABLANCA_TEST_CONFIG=1 composer tests-live` with both credential variables unset. The live test checks the first summary page, one closed month's detail, and the power charts through one client.
+The offline tests use local fixtures and run in CI on PHP 8.4, 8.5, and 8.6. The live smoke test checks the first summary page, one closed month's detail, and the power charts through one client.
+
+To run it, export `CASABLANCA_EMAIL` and `CASABLANCA_PASSWORD` and run `composer tests-live`. You can also create a local, ignored `config.php` at the project root that returns an array with `login` and `password` keys. With both credential variables unset, run `CASABLANCA_TEST_CONFIG=1 composer tests-live` to use that file.
 
 ## License
 
