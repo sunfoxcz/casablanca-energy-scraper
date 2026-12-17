@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Sunfox\CasablancaIsScraper\DTO\PowerReading;
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Parser\PowerChartParser;
+use Sunfox\CasablancaEnergyScraper\DTO\PowerReading;
+use Sunfox\CasablancaEnergyScraper\Exception\ScraperException;
+use Sunfox\CasablancaEnergyScraper\Parser\PowerChartParser;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';

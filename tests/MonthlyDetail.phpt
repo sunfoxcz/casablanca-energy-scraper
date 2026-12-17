@@ -3,10 +3,10 @@
 declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Response;
-use Sunfox\CasablancaIsScraper\Exception\RequestException;
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Parser\EnergyDetailParser;
-use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
+use Sunfox\CasablancaEnergyScraper\Exception\RequestException;
+use Sunfox\CasablancaEnergyScraper\Exception\ScraperException;
+use Sunfox\CasablancaEnergyScraper\Parser\EnergyDetailParser;
+use Sunfox\CasablancaEnergyScraper\Parser\EnergyStatsParser;
 use Tester\Assert;
 
 require_once __DIR__ . '/bootstrap.php';

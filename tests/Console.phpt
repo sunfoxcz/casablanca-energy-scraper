@@ -6,7 +6,7 @@ use Composer\InstalledVersions;
 use GuzzleHttp\Psr7\Response;
 use Nette\CommandLine\ColorDepth;
 use Nette\CommandLine\Console;
-use Sunfox\CasablancaIsScraper\Console\Application;
+use Sunfox\CasablancaEnergyScraper\Console\Application;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';

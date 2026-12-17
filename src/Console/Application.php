@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Console;
+namespace Sunfox\CasablancaEnergyScraper\Console;
 
 use Composer\InstalledVersions;
 use Nette\CommandLine\Ansi;
@@ -13,8 +13,8 @@ use Nette\CommandLine\Normalizers;
 use Nette\CommandLine\ParseResult;
 use Nette\CommandLine\Runner;
 use Nette\CommandLine\UsageException;
-use Sunfox\CasablancaIsScraper\CasablancaClient;
-use Sunfox\CasablancaIsScraper\Internal\Credentials;
+use Sunfox\CasablancaEnergyScraper\CasablancaClient;
+use Sunfox\CasablancaEnergyScraper\Internal\Credentials;
 
 /** @internal */
 final readonly class Application

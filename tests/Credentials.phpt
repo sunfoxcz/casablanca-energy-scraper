@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Sunfox\CasablancaIsScraper\Internal\Credentials;
+use Sunfox\CasablancaEnergyScraper\Internal\Credentials;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';

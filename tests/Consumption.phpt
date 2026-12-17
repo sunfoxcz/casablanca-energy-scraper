@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Response;
-use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
-use Sunfox\CasablancaIsScraper\Exception\RequestException;
+use Sunfox\CasablancaEnergyScraper\Exception\AuthenticationException;
+use Sunfox\CasablancaEnergyScraper\Exception\RequestException;
 use Tester\Assert;
 
 require_once __DIR__ . '/bootstrap.php';

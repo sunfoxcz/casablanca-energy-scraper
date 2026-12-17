@@ -2,21 +2,21 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper;
+namespace Sunfox\CasablancaEnergyScraper;
 
 use InvalidArgumentException;
 use Psr\Http\Client\ClientInterface;
 use SensitiveParameter;
-use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
-use Sunfox\CasablancaIsScraper\DTO\LocationEnergyConsumption;
-use Sunfox\CasablancaIsScraper\DTO\PowerSeries;
-use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
-use Sunfox\CasablancaIsScraper\Exception\RequestException;
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Http\PortalClient;
-use Sunfox\CasablancaIsScraper\Parser\EnergyDetailParser;
-use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
-use Sunfox\CasablancaIsScraper\Parser\PowerChartParser;
+use Sunfox\CasablancaEnergyScraper\DTO\EnergyConsumption;
+use Sunfox\CasablancaEnergyScraper\DTO\LocationEnergyConsumption;
+use Sunfox\CasablancaEnergyScraper\DTO\PowerSeries;
+use Sunfox\CasablancaEnergyScraper\Exception\AuthenticationException;
+use Sunfox\CasablancaEnergyScraper\Exception\RequestException;
+use Sunfox\CasablancaEnergyScraper\Exception\ScraperException;
+use Sunfox\CasablancaEnergyScraper\Http\PortalClient;
+use Sunfox\CasablancaEnergyScraper\Parser\EnergyDetailParser;
+use Sunfox\CasablancaEnergyScraper\Parser\EnergyStatsParser;
+use Sunfox\CasablancaEnergyScraper\Parser\PowerChartParser;
 
 final class CasablancaClient
 {

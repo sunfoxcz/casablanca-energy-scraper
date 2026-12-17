@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Parser;
+namespace Sunfox\CasablancaEnergyScraper\Parser;
 
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
+use Sunfox\CasablancaEnergyScraper\Exception\ScraperException;
 
 /** @internal */
 final class EnergyValueParser

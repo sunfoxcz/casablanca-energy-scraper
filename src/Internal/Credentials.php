@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Internal;
+namespace Sunfox\CasablancaEnergyScraper\Internal;
 
 use RuntimeException;
 use SensitiveParameter;

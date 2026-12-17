@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Parser;
+namespace Sunfox\CasablancaEnergyScraper\Parser;
 
 use DOMElement;
 use DOMXPath;
-use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Internal\EnergyStatsPage;
+use Sunfox\CasablancaEnergyScraper\DTO\EnergyConsumption;
+use Sunfox\CasablancaEnergyScraper\Exception\ScraperException;
+use Sunfox\CasablancaEnergyScraper\Internal\EnergyStatsPage;
 
 /** @internal */
 final class EnergyStatsParser

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\DTO;
+namespace Sunfox\CasablancaEnergyScraper\DTO;
 
 /** The rolling graph for one distribution point, in chronological order. */
 final readonly class PowerSeries

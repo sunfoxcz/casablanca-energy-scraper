@@ -3,7 +3,7 @@
 
 declare(strict_types=1);
 
-use Sunfox\CasablancaIsScraper\Console\Application;
+use Sunfox\CasablancaEnergyScraper\Console\Application;
 
 $autoload = $_composer_autoload_path ?? __DIR__ . '/../vendor/autoload.php';
 if (!is_string($autoload) || !is_file($autoload)) {

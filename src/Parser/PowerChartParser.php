@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Parser;
+namespace Sunfox\CasablancaEnergyScraper\Parser;
 
 use DateTimeImmutable;
 use DateTimeZone;
 use DOMElement;
 use DOMXPath;
 use JsonException;
-use Sunfox\CasablancaIsScraper\DTO\PowerReading;
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Internal\PowerChart;
+use Sunfox\CasablancaEnergyScraper\DTO\PowerReading;
+use Sunfox\CasablancaEnergyScraper\Exception\ScraperException;
+use Sunfox\CasablancaEnergyScraper\Internal\PowerChart;
 
 /** @internal */
 final class PowerChartParser

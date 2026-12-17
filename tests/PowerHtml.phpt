@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Sunfox\CasablancaIsScraper\Parser\PowerChartParser;
+use Sunfox\CasablancaEnergyScraper\Parser\PowerChartParser;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';

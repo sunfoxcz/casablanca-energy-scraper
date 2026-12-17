@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Internal;
+namespace Sunfox\CasablancaEnergyScraper\Internal;
 
-use Sunfox\CasablancaIsScraper\DTO\PowerReading;
+use Sunfox\CasablancaEnergyScraper\DTO\PowerReading;
 
 /** @internal */
 final readonly class PowerChart

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use GuzzleHttp\Psr7\Response;
 use Psr\Http\Client\ClientExceptionInterface;
-use Sunfox\CasablancaIsScraper\CasablancaClient;
-use Sunfox\CasablancaIsScraper\Exception\RequestException;
+use Sunfox\CasablancaEnergyScraper\CasablancaClient;
+use Sunfox\CasablancaEnergyScraper\Exception\RequestException;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';

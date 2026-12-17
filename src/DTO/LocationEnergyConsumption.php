@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\DTO;
+namespace Sunfox\CasablancaEnergyScraper\DTO;
 
 final readonly class LocationEnergyConsumption
 {

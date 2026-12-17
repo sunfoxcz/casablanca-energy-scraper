@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Http;
+namespace Sunfox\CasablancaEnergyScraper\Http;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
@@ -15,9 +15,9 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
 use SensitiveParameter;
-use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
-use Sunfox\CasablancaIsScraper\Exception\RequestException;
-use Sunfox\CasablancaIsScraper\Parser\HtmlDocument;
+use Sunfox\CasablancaEnergyScraper\Exception\AuthenticationException;
+use Sunfox\CasablancaEnergyScraper\Exception\RequestException;
+use Sunfox\CasablancaEnergyScraper\Parser\HtmlDocument;
 
 /** @internal */
 final class PortalClient

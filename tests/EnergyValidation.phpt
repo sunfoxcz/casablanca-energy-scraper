@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Sunfox\CasablancaIsScraper\Exception\ScraperException;
-use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
+use Sunfox\CasablancaEnergyScraper\Exception\ScraperException;
+use Sunfox\CasablancaEnergyScraper\Parser\EnergyStatsParser;
 use Tester\Assert;
 use Tester\Attributes\DataProvider;
 use Tester\Attributes\Throws;

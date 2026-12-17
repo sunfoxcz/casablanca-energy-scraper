@@ -6,7 +6,7 @@ use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
-use Sunfox\CasablancaIsScraper\CasablancaClient;
+use Sunfox\CasablancaEnergyScraper\CasablancaClient;
 use Tester\Environment;
 
 require_once __DIR__ . '/../vendor/autoload.php';

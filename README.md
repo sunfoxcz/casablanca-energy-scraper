@@ -26,7 +26,7 @@ The CLI uses plain text in pipes and supports `--no-color`. It exits with code 0
 ## Monthly energy consumption
 
 ```php
-use Sunfox\CasablancaIsScraper\CasablancaClient;
+use Sunfox\CasablancaEnergyScraper\CasablancaClient;
 
 $client = new CasablancaClient($email, $password);
 
@@ -73,7 +73,7 @@ Reuse a client across summary, detail, and power calls to share its authenticate
 These result arrays use a fictional distribution point and made-up values. The power series is shortened to three readings.
 
 ```php
-use Sunfox\CasablancaIsScraper\DTO\{EnergyConsumption, LocationEnergyConsumption, PowerReading, PowerSeries};
+use Sunfox\CasablancaEnergyScraper\DTO\{EnergyConsumption, LocationEnergyConsumption, PowerReading, PowerSeries};
 
 // getEnergyConsumption()
 $summaries = [
@@ -111,7 +111,7 @@ $series = [
 
 `CasablancaClient` uses Guzzle by default. Pass a `Psr\Http\Client\ClientInterface` as the optional third constructor argument `$httpClient` to use your own PSR-18 client. Configure it to return 3xx responses directly. The scraper follows portal redirects and stores cookies from each response.
 
-The client throws `AuthenticationException` for rejected credentials, `RequestException` for failed portal requests, and `ScraperException` for malformed data. All three extend `Sunfox\CasablancaIsScraper\Exception\CasablancaException`. Invalid month and page arguments throw `InvalidArgumentException`.
+The client throws `AuthenticationException` for rejected credentials, `RequestException` for failed portal requests, and `ScraperException` for malformed data. All three extend `Sunfox\CasablancaEnergyScraper\Exception\CasablancaException`. Invalid month and page arguments throw `InvalidArgumentException`.
 
 ## Development
 

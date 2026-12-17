@@ -2,6 +2,6 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Exception;
+namespace Sunfox\CasablancaEnergyScraper\Exception;
 
 class RequestException extends CasablancaException {}

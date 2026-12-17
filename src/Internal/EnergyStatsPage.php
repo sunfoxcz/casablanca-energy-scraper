@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Sunfox\CasablancaIsScraper\Internal;
+namespace Sunfox\CasablancaEnergyScraper\Internal;
 
-use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
+use Sunfox\CasablancaEnergyScraper\DTO\EnergyConsumption;
 
 /** @internal */
 final readonly class EnergyStatsPage

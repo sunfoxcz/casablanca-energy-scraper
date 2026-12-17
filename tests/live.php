@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Sunfox\CasablancaIsScraper\CasablancaClient;
-use Sunfox\CasablancaIsScraper\Internal\Credentials;
+use Sunfox\CasablancaEnergyScraper\CasablancaClient;
+use Sunfox\CasablancaEnergyScraper\Internal\Credentials;
 use Tester\Assert;
 use Tester\Environment;
 
