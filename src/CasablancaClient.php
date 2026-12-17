@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace Sunfox\CasablancaIsScraper;
 
-use DateTimeImmutable;
 use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
 use SensitiveParameter;
-use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\DTO\LocationEnergyConsumption;
-use Sunfox\CasablancaIsScraper\DTO\PowerReading;
 use Sunfox\CasablancaIsScraper\DTO\PowerSeries;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
@@ -121,48 +118,6 @@ final class CasablancaClient
             }
 
             $results[] = new PowerSeries($code, $location['name'], $chart->readings);
-        }
-
-        return $results;
-    }
-
-    /**
-     * Get daily power consumption for all distribution points.
-     *
-     * Returns 5-minute interval power readings and calculated daily kWh
-     * for each distribution point (rack/circuit).
-     *
-     * @param DateTimeImmutable|null $filterDate If provided, only include readings from this date.
-     *                                           Use yesterday's date when running after midnight
-     *                                           to get complete previous day data.
-     *
-     * @return array<DailyPowerConsumption>
-     *
-     * @throws AuthenticationException
-     * @throws RequestException
-     * @throws ScraperException
-     */
-    public function getDailyPowerConsumption(?DateTimeImmutable $filterDate = null): array
-    {
-        $results = [];
-        foreach ($this->getPowerSeries() as $series) {
-            $readings = array_values(array_filter(
-                $series->readings,
-                static fn(PowerReading $reading) => $reading->powerKw !== null,
-            ));
-            if ($filterDate !== null) {
-                $readings = DailyPowerParser::filterReadingsByDate($readings, $filterDate);
-            }
-            if ($readings === []) {
-                continue;
-            }
-
-            $results[] = DailyPowerParser::calculateDailyConsumption(
-                locationCode: $series->locationCode,
-                locationName: $series->locationName,
-                date: $filterDate ?? $readings[0]->timestamp->setTime(0, 0),
-                readings: $readings,
-            );
         }
 
         return $results;

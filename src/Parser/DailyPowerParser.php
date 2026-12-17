@@ -9,7 +9,6 @@ use DateTimeZone;
 use DOMElement;
 use DOMXPath;
 use JsonException;
-use Sunfox\CasablancaIsScraper\DTO\DailyPowerConsumption;
 use Sunfox\CasablancaIsScraper\DTO\PowerReading;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 use Sunfox\CasablancaIsScraper\Internal\PowerChart;
@@ -18,7 +17,6 @@ final class DailyPowerParser
 {
     private const int STEP_SECONDS = 300;
     private const string LABEL_FORMAT = 'd.m. H:i';
-    private const float INTERVAL_HOURS = self::STEP_SECONDS / 3600;
 
     public static function parse(string $html, DateTimeImmutable $reference = new DateTimeImmutable()): PowerChart
     {
@@ -161,67 +159,5 @@ final class DailyPowerParser
         }
 
         return $start ?? throw new ScraperException('Inconsistent power chart timestamps.');
-    }
-
-    /**
-     * Calculate daily consumption from readings.
-     *
-     * @param array<PowerReading> $readings
-     */
-    public static function calculateDailyConsumption(
-        string $locationCode,
-        string $locationName,
-        DateTimeImmutable $date,
-        array $readings,
-    ): DailyPowerConsumption {
-        if (count($readings) === 0) {
-            return new DailyPowerConsumption(
-                locationCode: $locationCode,
-                locationName: $locationName,
-                date: $date,
-                readings: [],
-                totalKwh: 0.0,
-                averageKw: 0.0,
-                peakKw: 0.0,
-            );
-        }
-
-        $powers = array_map(
-            static fn(PowerReading $r) => $r->powerKw ?? throw new ScraperException('Missing reading in daily total.'),
-            $readings,
-        );
-
-        // Calculate total kWh: sum of (power × interval)
-        // Each reading represents 5 minutes = 1/12 hour
-        $totalKwh = array_sum($powers) * self::INTERVAL_HOURS;
-
-        $averageKw = array_sum($powers) / count($powers);
-        $peakKw = max($powers);
-
-        return new DailyPowerConsumption(
-            locationCode: $locationCode,
-            locationName: $locationName,
-            date: $date,
-            readings: $readings,
-            totalKwh: round($totalKwh, 4),
-            averageKw: round($averageKw, 4),
-            peakKw: round($peakKw, 4),
-        );
-    }
-
-    /**
-     * Filter readings to only include those from a specific date.
-     *
-     * @param array<PowerReading> $readings
-     * @return array<PowerReading>
-     */
-    public static function filterReadingsByDate(array $readings, DateTimeImmutable $date): array
-    {
-        $dateString = $date->format('Y-m-d');
-
-        return array_values(array_filter(
-            $readings,
-            fn(PowerReading $r) => $r->timestamp->format('Y-m-d') === $dateString,
-        ));
     }
 }
