@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Sunfox\CasablancaIsScraper\CasablancaClient;
-use Symfony\Component\Dotenv\Dotenv;
+use Sunfox\CasablancaIsScraper\Internal\Credentials;
 use Tester\Assert;
 use Tester\Environment;
 
@@ -11,27 +11,11 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 Environment::setup();
 
-$email = getenv('CASABLANCA_EMAIL');
-$password = getenv('CASABLANCA_PASSWORD');
-$envFile = __DIR__ . '/../.env';
-if (($email === false || $password === false) && file_exists($envFile)) {
-    try {
-        new Dotenv()->load($envFile);
-    } catch (Throwable) {
-        throw new RuntimeException('Could not load .env for the live test. Check its syntax and permissions.');
-    }
-
-    $email = $email === false ? ($_ENV['CASABLANCA_EMAIL'] ?? false) : $email;
-    $password = $password === false ? ($_ENV['CASABLANCA_PASSWORD'] ?? false) : $password;
-}
-
-if (!is_string($email) || $email === '' || !is_string($password) || $password === '') {
-    throw new RuntimeException('Set CASABLANCA_EMAIL and CASABLANCA_PASSWORD in the environment or root .env file.');
-}
+$credentials = Credentials::fromDirectory(dirname(__DIR__));
 
 $operation = 'monthly summaries';
 try {
-    $client = new CasablancaClient($email, $password);
+    $client = new CasablancaClient($credentials->email, $credentials->password);
     $summaries = $client->getEnergyConsumption();
     $currentMonth = (int) new DateTimeImmutable('now', new DateTimeZone('Europe/Prague'))->format('Ym');
     $closed = null;
