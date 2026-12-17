@@ -45,6 +45,12 @@ CASABLANCA_EMAIL=your@email.com CASABLANCA_PASSWORD=yourpass php examples/export
 php examples/export-to-csv.php
 ```
 
+## Tests
+
+Run `php tests/consumption.php` to check authentication, monthly summaries and
+daily power readings offline. The fixtures use simplified portal HTML with
+synthetic location names and measurements. No credentials are required.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) file.
