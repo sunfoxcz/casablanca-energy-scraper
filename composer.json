@@ -35,6 +35,7 @@
     },
     "scripts": {
         "tests": "@php vendor/bin/tester -s tests",
+        "tests-live": "@php tests/live.php",
         "phpstan": "@php vendor/bin/phpstan analyse --no-progress",
         "cs": "@php vendor/bin/dresscode check",
         "fix-cs": "@php vendor/bin/dresscode fix",
