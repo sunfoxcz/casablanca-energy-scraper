@@ -96,60 +96,36 @@ final class CasablancaClient
      */
     public function getDailyPowerConsumption(?DateTimeImmutable $filterDate = null): array
     {
-        // First fetch to get list of all locations
-        $html = $this->portal->fetchChartsPage();
-        $parsed = DailyPowerParser::parse($html);
-
-        $locations = $parsed['locations'];
-
-        if (count($locations) === 0) {
-            throw new ScraperException('No distribution points found');
+        $initial = DailyPowerParser::parse($this->portal->fetchChartsPage());
+        if ($initial['locations'] === []) {
+            throw new ScraperException('No distribution points found.');
         }
 
         $results = [];
+        foreach ($initial['locations'] as $location) {
+            $code = $location['code'];
+            $chart = $initial['currentLocation'] === $code
+                ? $initial
+                : DailyPowerParser::parse($this->portal->fetchChartsPage($code));
 
-        // Process first location from initial fetch
-        $firstLocation = $locations[0];
-        if (
-            count($parsed['readings']) > 0
-            && $parsed['currentLocation'] === $firstLocation['code']
-        ) {
-            $readings = $parsed['readings'];
+            if ($chart['currentLocation'] !== $code) {
+                throw new ScraperException("Missing or unexpected power chart for $code.");
+            }
+
+            $readings = $chart['readings'];
             if ($filterDate !== null) {
                 $readings = DailyPowerParser::filterReadingsByDate($readings, $filterDate);
-            }
-
-            if (count($readings) > 0) {
-                $results[] = DailyPowerParser::calculateDailyConsumption(
-                    locationCode: $firstLocation['code'],
-                    locationName: $firstLocation['name'],
-                    date: $filterDate ?? $readings[0]->timestamp->setTime(0, 0),
-                    readings: $readings,
-                );
-            }
-        }
-
-        // Fetch remaining locations
-        for ($i = 1; $i < count($locations); $i++) {
-            $location = $locations[$i];
-            $html = $this->portal->fetchChartsPage($location['code']);
-            $parsed = DailyPowerParser::parse($html);
-
-            if (count($parsed['readings']) > 0) {
-                $readings = $parsed['readings'];
-                if ($filterDate !== null) {
-                    $readings = DailyPowerParser::filterReadingsByDate($readings, $filterDate);
-                }
-
-                if (count($readings) > 0) {
-                    $results[] = DailyPowerParser::calculateDailyConsumption(
-                        locationCode: $location['code'],
-                        locationName: $location['name'],
-                        date: $filterDate ?? $readings[0]->timestamp->setTime(0, 0),
-                        readings: $readings,
-                    );
+                if ($readings === []) {
+                    continue;
                 }
             }
+
+            $results[] = DailyPowerParser::calculateDailyConsumption(
+                locationCode: $code,
+                locationName: $location['name'],
+                date: $filterDate ?? $readings[0]->timestamp->setTime(0, 0),
+                readings: $readings,
+            );
         }
 
         return $results;
