@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\Psr7\Response;
+use Nyholm\Psr7\Response;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Tester\Assert;

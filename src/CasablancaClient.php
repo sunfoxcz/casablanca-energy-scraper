@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Sunfox\CasablancaIsScraper;
 
-use GuzzleHttp\ClientInterface;
 use InvalidArgumentException;
+use Psr\Http\Client\ClientInterface;
 use SensitiveParameter;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\DTO\LocationEnergyConsumption;
@@ -22,6 +22,7 @@ final class CasablancaClient
 {
     private readonly PortalClient $portal;
 
+    /** @param ClientInterface|null $httpClient The PSR-18 client must have automatic redirects disabled. */
     public function __construct(
         string $email,
         #[SensitiveParameter]

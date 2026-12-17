@@ -4,18 +4,26 @@ declare(strict_types=1);
 
 namespace Sunfox\CasablancaIsScraper\Http;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\ClientInterface;
-use GuzzleHttp\Cookie\CookieJar;
-use GuzzleHttp\Exception\GuzzleException;
+use InvalidArgumentException;
+use Nyholm\Psr7\Factory\Psr17Factory;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use RuntimeException;
 use SensitiveParameter;
 use Sunfox\CasablancaIsScraper\Exception\AuthenticationException;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Sunfox\CasablancaIsScraper\Parser\HtmlDocument;
+use Symfony\Component\BrowserKit\CookieJar;
+use Symfony\Component\DomCrawler\UriResolver;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\Psr18Client;
 
 /** @internal */
 final class PortalClient
 {
+    private const int MAX_REDIRECTS = 5;
     private const string BASE_URL = 'https://online.casablanca.cz';
     private const string LOGIN_PATH = '/login';
     private const string STATS_PATH = '/serverhousing/?mereni_energie&sub=stats';
@@ -24,6 +32,7 @@ final class PortalClient
     private const string USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36'
         . ' (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
+    private readonly Psr17Factory $factory;
     private readonly ClientInterface $httpClient;
     private readonly CookieJar $cookieJar;
     private bool $authenticated = false;
@@ -35,11 +44,12 @@ final class PortalClient
         ?ClientInterface $httpClient = null,
     ) {
         $this->cookieJar = new CookieJar();
-        $this->httpClient = $httpClient ?? new Client([
-            'base_uri' => self::BASE_URL,
-            'timeout' => 30,
-            'headers' => ['User-Agent' => self::USER_AGENT],
-        ]);
+        $this->factory = new Psr17Factory();
+        $this->httpClient = $httpClient ?? new Psr18Client(
+            HttpClient::create(['timeout' => 30, 'max_redirects' => 0]),
+            $this->factory,
+            $this->factory,
+        );
     }
 
     public function fetchStatsPage(int $page): string
@@ -49,10 +59,9 @@ final class PortalClient
 
     public function fetchDetail(int $year, int $month): string
     {
-        return $this->get(self::DETAIL_PATH, [
-            'query' => ['mereni_energie_detail' => 1, 'year' => $year, 'month' => $month],
-            'headers' => ['X-Requested-With' => 'XMLHttpRequest'],
-        ]);
+        $query = http_build_query(['mereni_energie_detail' => 1, 'year' => $year, 'month' => $month], '', '&');
+
+        return $this->get(self::DETAIL_PATH . '?' . $query, xhr: true);
     }
 
     public function fetchChartsPage(?string $locationCode = null): string
@@ -65,33 +74,43 @@ final class PortalClient
         return $this->get($url);
     }
 
-    /** @param array<string, mixed> $options */
-    private function get(string $url, array $options = []): string
+    private function get(string $path, bool $xhr = false): string
     {
+        $request = $this->factory->createRequest('GET', self::BASE_URL . $path);
+        if ($xhr) {
+            $request = $request->withHeader('X-Requested-With', 'XMLHttpRequest');
+        }
+
+
         if (!$this->authenticated) {
             $this->authenticate();
         }
 
         try {
-            return $this->request('GET', $url, $options);
+            return $this->request($request);
         } catch (AuthenticationException) {
             // A session can expire between pages. Only replay this idempotent request, once.
             $this->authenticate();
 
-            return $this->request('GET', $url, $options);
+            return $this->request($request);
         }
     }
 
     private function authenticate(): void
     {
-        $this->request('POST', self::LOGIN_PATH, [
-            'form_params' => [
-                'login' => $this->email,
-                'password' => $this->password,
-                'logon' => '1',
-                'url' => self::LOGIN_PATH,
-            ],
-        ]);
+        $body = http_build_query([
+            'login' => $this->email,
+            'password' => $this->password,
+            'logon' => '1',
+            'url' => self::LOGIN_PATH,
+        ], '', '&');
+        $request = $this
+            ->factory
+            ->createRequest('POST', self::BASE_URL . self::LOGIN_PATH)
+            ->withHeader('Content-Type', 'application/x-www-form-urlencoded')
+            ->withBody($this->factory->createStream($body));
+
+        $this->request($request);
         $this->authenticated = true;
     }
 
@@ -102,34 +121,86 @@ final class PortalClient
         return stripos($html, '<form') !== false && HtmlDocument::xpath($html)->evaluate($query) === true;
     }
 
-    /** @param array<string, mixed> $options */
-    private function request(string $method, string $url, #[SensitiveParameter] array $options): string
+    private function request(#[SensitiveParameter] RequestInterface $request): string
     {
         try {
-            $response = $this->httpClient->request($method, $url, $options + [
-                'cookies' => $this->cookieJar,
-                'http_errors' => false,
-            ]);
-        } catch (GuzzleException) {
-            // Guzzle exceptions can contain the request credentials, cookies and response body.
-            throw new RequestException("Portal request failed ($method $url).");
+            $response = $this->send($request);
+        } catch (ClientExceptionInterface|InvalidArgumentException) {
+            // HTTP exceptions can expose the full request, credentials or response.
+            throw new RequestException('Portal request failed.');
         }
 
         $status = $response->getStatusCode();
-        if ($status === 401 || ($method === 'POST' && $status === 403)) {
+        if ($status === 401 || ($request->getMethod() === 'POST' && $status === 403)) {
             $this->authenticated = false;
             throw new AuthenticationException('The portal rejected authentication.', $status);
         }
         if ($status < 200 || $status >= 300) {
-            throw new RequestException("Portal request failed ($method $url, HTTP $status).", $status);
+            throw new RequestException("Portal request failed (HTTP $status).", $status);
         }
 
-        $html = (string) $response->getBody();
+        try {
+            $html = (string) $response->getBody();
+        } catch (RuntimeException) {
+            throw new RequestException('Failed to read the portal response.');
+        }
+
         if (self::isLoginForm($html)) {
             $this->authenticated = false;
             throw new AuthenticationException('The portal returned the login form.');
         }
 
         return $html;
+    }
+
+    private function send(#[SensitiveParameter] RequestInterface $request): ResponseInterface
+    {
+        for ($redirects = 0;; $redirects++) {
+            $response = $this->sendOnce($request);
+            $status = $response->getStatusCode();
+            if (!in_array($status, [301, 302, 303, 307, 308], true)) {
+                return $response;
+            }
+
+            $location = $response->getHeader('Location');
+            if ($redirects >= self::MAX_REDIRECTS || count($location) !== 1 || trim($location[0]) === '') {
+                throw new RequestException('Invalid or excessive portal redirects.', $status);
+            }
+
+            $target = UriResolver::resolve($location[0], (string) $request->getUri());
+            $uri = $this->factory->createUri($target)->withFragment('');
+            if ($uri->getScheme() . '://' . $uri->getAuthority() !== self::BASE_URL) {
+                throw new RequestException('Refused a redirect outside the portal.', $status);
+            }
+
+            if ($request->getMethod() === 'POST' && $status !== 307 && $status !== 308) {
+                $request = $this->factory->createRequest('GET', $uri);
+            } else {
+                $request = $request->withUri($uri);
+                if ($request->getMethod() === 'POST') {
+                    $request->getBody()->rewind();
+                }
+            }
+        }
+    }
+
+    private function sendOnce(#[SensitiveParameter] RequestInterface $request): ResponseInterface
+    {
+        $url = (string) $request->getUri();
+        $outgoing = $request->withHeader('User-Agent', self::USER_AGENT);
+        $cookies = [];
+        /** @var array<string, string> $values */
+        $values = $this->cookieJar->allRawValues($url);
+        foreach ($values as $name => $value) {
+            $cookies[] = "$name=$value";
+        }
+        if ($cookies !== []) {
+            $outgoing = $outgoing->withHeader('Cookie', implode('; ', $cookies));
+        }
+
+        $response = $this->httpClient->sendRequest($outgoing);
+        $this->cookieJar->updateFromSetCookie($response->getHeader('Set-Cookie'), $url);
+
+        return $response;
     }
 }

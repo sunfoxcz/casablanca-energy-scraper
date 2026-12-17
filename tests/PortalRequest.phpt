@@ -2,19 +2,16 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\Psr7\Request;
-use GuzzleHttp\Psr7\Response;
+use Nyholm\Psr7\Response;
+use Psr\Http\Client\ClientExceptionInterface;
 use Sunfox\CasablancaIsScraper\CasablancaClient;
 use Sunfox\CasablancaIsScraper\Exception\RequestException;
 use Tester\Assert;
 
 require __DIR__ . '/bootstrap.php';
 
-$failure = new ConnectException('failed with secret', new Request('POST', '/login', [], 'password=secret'));
-$http = new Client(['handler' => new MockHandler([$failure])]);
+$failure = new class ('failed with secret') extends RuntimeException implements ClientExceptionInterface {};
+$http = new MockPortal($failure);
 $client = new CasablancaClient('user@example.invalid', 'secret', $http);
 $error = Assert::exception(fn() => $client->getEnergyConsumption(), RequestException::class);
 assert($error instanceof RequestException);

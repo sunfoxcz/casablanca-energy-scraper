@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Middleware;
-use GuzzleHttp\Psr7\Response;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use Sunfox\CasablancaIsScraper\CasablancaClient;
 use Tester\Environment;
 
@@ -25,22 +23,30 @@ function fixture(string $name): string
     return $html;
 }
 
-final class MockPortal
+final class MockPortal implements ClientInterface
 {
     public readonly CasablancaClient $client;
 
     /** @var list<RequestInterface> */
     public array $requests = [];
 
-    public function __construct(Response ...$responses)
-    {
-        $stack = HandlerStack::create(new MockHandler(array_values($responses)));
-        $stack->push(Middleware::mapRequest(function (RequestInterface $request): RequestInterface {
-            $this->requests[] = $request;
-            return $request;
-        }));
+    /** @var list<ResponseInterface|ClientExceptionInterface> */
+    private array $responses;
 
-        $http = new Client(['base_uri' => 'https://portal.example.invalid', 'handler' => $stack]);
-        $this->client = new CasablancaClient('test@example.invalid', 'test', $http);
+    public function __construct(ResponseInterface|ClientExceptionInterface ...$responses)
+    {
+        $this->responses = array_values($responses);
+        $this->client = new CasablancaClient('test@example.invalid', 'test', $this);
+    }
+
+    public function sendRequest(RequestInterface $request): ResponseInterface
+    {
+        $this->requests[] = $request;
+        $next = array_shift($this->responses) ?? throw new LogicException('Unexpected portal request.');
+        if ($next instanceof ClientExceptionInterface) {
+            throw $next;
+        }
+
+        return $next;
     }
 }
