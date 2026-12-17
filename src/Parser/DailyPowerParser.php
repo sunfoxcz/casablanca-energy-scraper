@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sunfox\CasablancaIsScraper\Parser;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use DOMElement;
 use DOMXPath;
 use JsonException;
@@ -14,7 +15,9 @@ use Sunfox\CasablancaIsScraper\Exception\ScraperException;
 
 final class DailyPowerParser
 {
-    private const float INTERVAL_HOURS = 5.0 / 60.0; // 5 minutes in hours
+    private const int STEP_SECONDS = 300;
+    private const string LABEL_FORMAT = 'd.m. H:i';
+    private const float INTERVAL_HOURS = self::STEP_SECONDS / 3600;
 
     /**
      * Parse HTML and extract daily power consumption data.
@@ -22,12 +25,12 @@ final class DailyPowerParser
      * @return array{
      *     locations: array<array{code: string, name: string}>,
      *     currentLocation: string,
-     *     readings: array<PowerReading>,
+     *     readings: non-empty-list<PowerReading>,
      *     date: DateTimeImmutable,
      *     missingSampleCount: int
      * }
      */
-    public static function parse(string $html): array
+    public static function parse(string $html, DateTimeImmutable $reference = new DateTimeImmutable()): array
     {
         $xpath = HtmlDocument::xpath($html);
 
@@ -50,31 +53,8 @@ final class DailyPowerParser
             default => throw new ScraperException('Unknown power chart unit.'),
         };
 
+        $start = self::chartStart($labels, $reference);
         $readings = [];
-        $year = (int) date('Y');
-        $baseTimestamp = null;
-        $baseIndex = 0;
-
-        // First pass: find the first labeled timestamp to establish the base
-        foreach ($labels as $index => $label) {
-            if (!is_string($label)) {
-                throw new ScraperException('Invalid power chart label.');
-            }
-            if ($label !== '' && $baseTimestamp === null) {
-                $baseTimestamp = self::parseTimestamp($label, $year);
-                if ($baseTimestamp !== null) {
-                    $baseIndex = $index;
-                }
-            }
-        }
-
-        if ($baseTimestamp === null) {
-            throw new ScraperException('Missing power chart timestamp.');
-        }
-
-        $date = $baseTimestamp->setTime(0, 0);
-
-        // Second pass: calculate all timestamps based on index offset from base
         foreach ($data as $index => $value) {
             if ($value === null) {
                 continue;
@@ -84,30 +64,8 @@ final class DailyPowerParser
                 throw new ScraperException("Invalid power reading at index $index.");
             }
 
-            // Calculate minutes from midnight based on index difference from base
-            $indexDiff = $index - $baseIndex;
-            $minutesFromBase = $indexDiff * 5;
-            $baseMinutesFromMidnight = (int) $baseTimestamp->format('H') * 60 + (int) $baseTimestamp->format('i');
-            $totalMinutes = $baseMinutesFromMidnight + $minutesFromBase;
-
-            // Handle day rollover
-            $daysOffset = intdiv($totalMinutes, 1440); // 1440 = 24 * 60 minutes per day
-            $minutesInDay = $totalMinutes % 1440;
-            if ($minutesInDay < 0) {
-                $minutesInDay += 1440;
-                $daysOffset--;
-            }
-
-            $hours = intdiv($minutesInDay, 60);
-            $mins = $minutesInDay % 60;
-
-            $timestampDate = $daysOffset !== 0
-                ? $date->modify(sprintf('%+d days', $daysOffset))
-                : $date;
-            $timestamp = $timestampDate->setTime($hours, $mins);
-
             $readings[] = new PowerReading(
-                timestamp: $timestamp,
+                timestamp: $start->setTimestamp($start->getTimestamp() + $index * self::STEP_SECONDS),
                 powerKw: $value * $conversionFactor,
             );
         }
@@ -120,7 +78,7 @@ final class DailyPowerParser
             'locations' => self::parseLocations($xpath),
             'currentLocation' => self::parseCurrentLocation($xpath),
             'readings' => $readings,
-            'date' => $date,
+            'date' => $start->setTime(0, 0),
             'missingSampleCount' => count($data) - count($readings),
         ];
     }
@@ -190,27 +148,51 @@ final class DailyPowerParser
         return '';
     }
 
-    /**
-     * Parse timestamp from label like "31.01. 00:55".
-     */
-    private static function parseTimestamp(string $label, int $year): ?DateTimeImmutable
+    /** @param non-empty-list<mixed> $labels */
+    private static function chartStart(array $labels, DateTimeImmutable $reference): DateTimeImmutable
     {
-        // Format: "31.01. 00:55"
-        if (1 !== preg_match('/^(\d{2})\.(\d{2})\.\s+(\d{2}):(\d{2})$/', $label, $matches)) {
-            return null;
+        $markers = array_filter($labels, static fn(mixed $label) => $label !== '');
+        $index = array_key_first($markers) ?? throw new ScraperException('Missing power chart timestamp.');
+        $label = $markers[$index];
+        if (!is_string($label) || preg_match('/^\d{2}\.(\d{2})\. \d{2}:\d{2}$/D', $label, $matches) !== 1) {
+            throw new ScraperException('Invalid power chart label.');
         }
 
-        $day = (int) $matches[1];
-        $month = (int) $matches[2];
-        $hour = (int) $matches[3];
-        $minute = (int) $matches[4];
+        // The rolling graph has no year. Resolve December/January relative to the portal clock.
+        $zone = new DateTimeZone('Europe/Prague');
+        $local = $reference->setTimezone($zone);
+        $year = (int) $local->format('Y');
+        $monthDifference = (int) $matches[1] - (int) $local->format('n');
+        if ($monthDifference > 6) {
+            $year--;
+        } elseif ($monthDifference < -6) {
+            $year++;
+        }
 
-        $timestamp = DateTimeImmutable::createFromFormat(
-            'Y-m-d H:i:s',
-            sprintf('%04d-%02d-%02d %02d:%02d:00', $year, $month, $day, $hour, $minute),
-        );
+        $anchor = DateTimeImmutable::createFromFormat('!Y ' . self::LABEL_FORMAT, "$year $label", $zone);
+        if ($anchor === false || $anchor->format(self::LABEL_FORMAT) !== $label) {
+            throw new ScraperException('Invalid power chart timestamp.');
+        }
 
-        return $timestamp !== false ? $timestamp : null;
+        // A label in the repeated autumn hour can refer to either instant.
+        // Match every marker against elapsed seconds before accepting a timeline.
+        $start = null;
+        foreach ([0, -3600, 3600] as $shift) {
+            $first = $anchor->getTimestamp() + $shift - $index * self::STEP_SECONDS;
+            foreach ($markers as $position => $marker) {
+                $time = $anchor->setTimestamp($first + $position * self::STEP_SECONDS);
+                if ($time->format(self::LABEL_FORMAT) !== $marker) {
+                    continue 2;
+                }
+            }
+
+            if ($start !== null) {
+                throw new ScraperException('Ambiguous power chart timestamps.');
+            }
+            $start = $anchor->setTimestamp($first);
+        }
+
+        return $start ?? throw new ScraperException('Inconsistent power chart timestamps.');
     }
 
     /**
