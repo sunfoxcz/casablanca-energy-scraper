@@ -2,6 +2,6 @@
 /output/
 /config.php
 /composer.lock
-/.phpunit.result.cache
+/tests/**/output/
 /.claude/
 /.playwright-mcp/

@@ -23,12 +23,16 @@
         "ext-libxml": "*"
     },
     "require-dev": {
+        "nette/tester": "~2.7.0",
         "phpstan/phpstan": "^2.0"
     },
     "autoload": {
         "psr-4": {
             "Sunfox\\CasablancaIsScraper\\": "src/"
         }
+    },
+    "scripts": {
+        "tests": "@php vendor/bin/tester -s tests"
     },
     "config": {
         "sort-packages": true
