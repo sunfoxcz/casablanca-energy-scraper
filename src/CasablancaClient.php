@@ -23,8 +23,6 @@ use Sunfox\CasablancaIsScraper\Parser\EnergyStatsParser;
 
 final class CasablancaClient
 {
-    private const int TOTAL_PAGES = 5;
-
     private readonly PortalClient $portal;
 
     public function __construct(
@@ -37,27 +35,41 @@ final class CasablancaClient
     }
 
     /**
-     * Get energy consumption data from all available pages.
+     * Fetch monthly summaries, newest first. Pass null to read all pages.
      *
-     * @return array<EnergyConsumption>
+     * @return list<EnergyConsumption>
      *
+     * @throws InvalidArgumentException
      * @throws AuthenticationException
      * @throws RequestException
      * @throws ScraperException
      */
-    public function getEnergyConsumption(): array
+    public function getEnergyConsumption(?int $maxPages = 1): array
     {
-        $allData = [];
-
-        for ($page = 1; $page <= self::TOTAL_PAGES; $page++) {
-            $html = $this->portal->fetchStatsPage($page);
-            $pageData = EnergyStatsParser::parse($html);
-            $allData = array_merge($allData, $pageData);
+        if ($maxPages !== null && $maxPages < 1) {
+            throw new InvalidArgumentException('Expected a positive page limit or null.');
         }
 
-        $allData = $this->deduplicateAndSort($allData);
+        $months = [];
+        $lastPage = 1;
+        for ($page = 1; $page <= $lastPage && ($maxPages === null || $page <= $maxPages); $page++) {
+            $result = EnergyStatsParser::parse($this->portal->fetchStatsPage($page));
+            $before = count($months);
+            foreach ($result->months as $month) {
+                $months[$month->year * 100 + $month->month] ??= $month;
+            }
 
-        return $allData;
+            if ($page > 1 && count($months) === $before) {
+                throw new ScraperException("No new months on energy summary page $page.");
+            }
+
+            // Follow page numbers in order, never arbitrary URLs supplied by the portal.
+            $lastPage = max($lastPage, $result->highestLinkedPage);
+        }
+
+        krsort($months);
+
+        return array_values($months);
     }
 
     /**
@@ -154,33 +166,5 @@ final class CasablancaClient
         }
 
         return $results;
-    }
-
-    /**
-     * Remove duplicates and sort by date (newest first).
-     *
-     * @param array<EnergyConsumption> $data
-     * @return array<EnergyConsumption>
-     */
-    private function deduplicateAndSort(array $data): array
-    {
-        $seen = [];
-        $unique = [];
-
-        foreach ($data as $item) {
-            $key = $item->year . '-' . $item->month;
-            if (!isset($seen[$key])) {
-                $seen[$key] = true;
-                $unique[] = $item;
-            }
-        }
-
-        usort($unique, static function (EnergyConsumption $a, EnergyConsumption $b): int {
-            $dateA = $a->year * 100 + $a->month;
-            $dateB = $b->year * 100 + $b->month;
-            return $dateB <=> $dateA;
-        });
-
-        return $unique;
     }
 }

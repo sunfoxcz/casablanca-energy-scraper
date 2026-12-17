@@ -19,19 +19,18 @@ $kilowatts = fixture('kilowatts');
 $portal = new MockPortal(
     $login,
     $ok,
-    ...array_merge(
-        array_fill(0, 5, new Response(200, [], fixture('summary'))),
-        [new Response(200, [], $watts), new Response(200, [], $kilowatts)],
-    ),
+    new Response(200, [], fixture('summary')),
+    new Response(200, [], $watts),
+    new Response(200, [], $kilowatts),
 );
 $portal->client->getEnergyConsumption();
 
 $points = $portal->client->getDailyPowerConsumption();
-Assert::count(9, $portal->requests);
+Assert::count(5, $portal->requests);
 $graphs = '/serverhousing/?mereni_energie&sub=graphs';
-Assert::same($graphs, $portal->requests[7]->getRequestTarget());
-Assert::same("$graphs&location_code=HC1-02-03-B", $portal->requests[8]->getRequestTarget());
-Assert::same('session=test', $portal->requests[8]->getHeaderLine('Cookie'));
+Assert::same($graphs, $portal->requests[3]->getRequestTarget());
+Assert::same("$graphs&location_code=HC1-02-03-B", $portal->requests[4]->getRequestTarget());
+Assert::same('session=test', $portal->requests[4]->getHeaderLine('Cookie'));
 
 Assert::same(['HC1-02-03-A', 'HC1-02-03-B'], array_column($points, 'locationCode'));
 [$a, $b] = $points;

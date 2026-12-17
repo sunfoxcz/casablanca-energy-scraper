@@ -18,7 +18,7 @@ $portal = new MockPortal(
     new Response(200, [], $detail),
     new Response(200, [], $next),
     new Response(503),
-    ...array_fill(0, 5, new Response(200, [], fixture('summary'))),
+    new Response(200, [], fixture('summary')),
 );
 $client = $portal->client;
 
@@ -67,6 +67,6 @@ $extra = fixture('summary');
 Assert::count(3, EnergyDetailParser::parse($extra . $detail . $extra, 2025, 3));
 $totals = $client->getEnergyConsumption();
 Assert::count(2, $totals);
-Assert::count(9, $portal->requests);
+Assert::count(5, $portal->requests);
 $unitless = str_replace('0,00 kWh', '0,00', fixture('summary'));
 Assert::exception(fn() => EnergyStatsParser::parse($unitless), ScraperException::class);

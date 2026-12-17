@@ -23,4 +23,4 @@ foreach ([
 ] as $invalid) {
     Assert::exception(fn() => EnergyStatsParser::parse($invalid), ScraperException::class);
 }
-Assert::same([], EnergyStatsParser::parse('<table><tr><td>Bez dat</td></tr></table>'));
+Assert::same([], EnergyStatsParser::parse('<table><tr><td>Bez dat</td></tr></table>')->months);

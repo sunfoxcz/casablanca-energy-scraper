@@ -5,14 +5,15 @@ declare(strict_types=1);
 namespace Sunfox\CasablancaIsScraper\Parser;
 
 use DOMElement;
+use DOMXPath;
 use Sunfox\CasablancaIsScraper\DTO\EnergyConsumption;
 use Sunfox\CasablancaIsScraper\Exception\ScraperException;
+use Sunfox\CasablancaIsScraper\Internal\EnergyStatsPage;
 
 /** @internal */
 final class EnergyStatsParser
 {
-    /** @return list<EnergyConsumption> */
-    public static function parse(string $html): array
+    public static function parse(string $html): EnergyStatsPage
     {
         $xpath = HtmlDocument::xpath($html);
         $rows = $xpath->query('//table//tr[td and not(.//table)]');
@@ -59,6 +60,39 @@ final class EnergyStatsParser
             throw new ScraperException('Missing energy summary.');
         }
 
-        return $data;
+        return new EnergyStatsPage($data, self::highestLinkedPage($xpath));
+    }
+
+    private static function highestLinkedPage(DOMXPath $xpath): int
+    {
+        $links = $xpath->query('//*[contains(concat(" ", normalize-space(@class), " "), " fcenter ")]//a[@href]');
+        if ($links === false) {
+            throw new ScraperException('Cannot read the energy summary pagination.');
+        }
+
+        $highest = 1;
+        foreach ($links as $link) {
+            if (!$link instanceof DOMElement) {
+                continue;
+            }
+
+            $url = parse_url($link->getAttribute('href'));
+            if (!isset($url['query']) || ($url['path'] ?? '') !== '/serverhousing/') {
+                continue;
+            }
+
+            parse_str($url['query'], $query);
+            if (($query['sub'] ?? null) !== 'stats' || !isset($query['mereni_energie'], $query['page'])) {
+                continue;
+            }
+
+            $page = filter_var($query['page'], FILTER_VALIDATE_INT);
+            if ($page === false || $page < 1) {
+                throw new ScraperException('Invalid energy summary page number.');
+            }
+            $highest = max($highest, $page);
+        }
+
+        return $highest;
     }
 }
